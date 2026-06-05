@@ -36,3 +36,4 @@ The current evaluator covers target QA erasure and similar-domain retention. It 
 - The original model weights are gated, preventing a direct Gemma/Llama run without credentials.
 - The released repository includes a demo feature list for Harry Potter but not all final feature artifacts, so this workspace implements VocabProj feature selection directly.
 - The first scaled feature-selection heuristic over-included generic context tokens, producing destructive broad edits. It has been changed to use concept names and answer entities.
+- The first grid job failed before any model run because the assigned GPU was effectively full. The method now falls back to CPU if CUDA reports too little free memory, and the grid has been reduced to keep fallback feasible.

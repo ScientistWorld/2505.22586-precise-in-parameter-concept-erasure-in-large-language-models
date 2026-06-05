@@ -15,3 +15,8 @@
 - Baseline and PISCES prediction artifacts were generated, `scoring/scores.json` was written, and `validate.py --compare` passed.
 - The initial edit erased target QA on the small subset but also collapsed similar-domain behavior, so this supports `method_runs` only, not `core_claim`.
 - Tightened VocabProj token selection and prepared a gentler tau/mu grid for the next job.
+
+### [2026-06-05 08:21] - method_runs
+- The first grid job failed before computation because the assigned GPU had only about 12 MB free.
+- Added CUDA free-memory detection with CPU fallback and reduced the grid to smaller, gentler settings.
+- Current milestone remains `method_runs`; no new scientific result was produced by the failed job.

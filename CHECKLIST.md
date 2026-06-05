@@ -10,5 +10,5 @@
 - [x] Fill scoring reference and target documentation
 - [x] Run compute smoke test
 - [x] Analyze scores and update milestone
-- [ ] Run gentler hyperparameter grid
+- [ ] Run gentler hyperparameter grid without GPU-placement failure
 - [ ] Reach core-claim metrics on scaled benchmark

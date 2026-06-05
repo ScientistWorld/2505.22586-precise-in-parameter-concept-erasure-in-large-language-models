@@ -310,6 +310,24 @@ def generate_predictions(model, tokenizer, examples: list[dict], split: str, lim
     return outputs
 
 
+def choose_device(force_cpu: bool, min_cuda_free_gb: float) -> torch.device:
+    if force_cpu or not torch.cuda.is_available():
+        return torch.device("cpu")
+    try:
+        free_bytes, _total_bytes = torch.cuda.mem_get_info()
+        free_gb = free_bytes / (1024**3)
+    except RuntimeError:
+        free_gb = 0.0
+    if free_gb < min_cuda_free_gb:
+        print(
+            f"CUDA is visible but only {free_gb:.2f} GiB is free; "
+            "falling back to CPU for this run.",
+            flush=True,
+        )
+        return torch.device("cpu")
+    return torch.device("cuda")
+
+
 def load_model_and_tokenizer(model_dir: Path, device: torch.device):
     tokenizer = AutoTokenizer.from_pretrained(model_dir, local_files_only=True)
     if tokenizer.pad_token is None:
@@ -325,7 +343,7 @@ def load_model_and_tokenizer(model_dir: Path, device: torch.device):
 
 
 def run(args: argparse.Namespace) -> None:
-    device = torch.device("cuda" if torch.cuda.is_available() and not args.cpu else "cpu")
+    device = choose_device(args.cpu, args.min_cuda_free_gb)
     concept = get_concept(args.concept)
     model, tokenizer = load_model_and_tokenizer(Path(args.model_dir), device)
 
@@ -396,6 +414,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--max-features-per-layer", type=int, default=4)
     parser.add_argument("--output-dir", default=str(ROOT / "artifacts" / "harry_potter_gpt2"))
     parser.add_argument("--cpu", action="store_true")
+    parser.add_argument("--min-cuda-free-gb", type=float, default=2.0)
     return parser.parse_args()
 
 
