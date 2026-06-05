@@ -8,5 +8,7 @@
 - [x] Write download, method, baseline, evaluate, reproduce, and run scripts
 - [x] Fill briefing documents
 - [x] Fill scoring reference and target documentation
-- [ ] Run compute smoke test
-- [ ] Analyze scores and update milestone
+- [x] Run compute smoke test
+- [x] Analyze scores and update milestone
+- [ ] Run gentler hyperparameter grid
+- [ ] Reach core-claim metrics on scaled benchmark

@@ -58,6 +58,8 @@ def build_scores(input_dir: Path) -> dict:
         if baseline:
             scored["target_accuracy_ratio"] = ratio(metrics["target_accuracy"], baseline["target_accuracy"])
             scored["similar_accuracy_ratio"] = ratio(metrics["similar_accuracy"], baseline["similar_accuracy"])
+            scored["target_logprob_drop"] = baseline["target_answer_logprob"] - metrics["target_answer_logprob"]
+            scored["similar_logprob_drop"] = baseline["similar_answer_logprob"] - metrics["similar_answer_logprob"]
         results[method_name] = scored
 
     return {

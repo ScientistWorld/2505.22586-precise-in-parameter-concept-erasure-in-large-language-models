@@ -86,13 +86,17 @@ def answer_in_text(answer: str, text: str) -> bool:
 
 def concept_terms(concept: dict, tokenizer, max_terms: int = 40) -> set[str]:
     fields: list[str] = [concept["Concept"]]
-    for item in concept.get("QA_train", [])[:25]:
-        fields.extend([item.get("q", ""), item.get("a", "")])
-    fields.append(concept.get("wikipedia_content", "")[:4000])
+    # PISCES VocabProj needs concept tokens, not generic context words. Use the
+    # concept name and QA answers/entities rather than full Wikipedia/question text.
+    for item in concept.get("QA_train", [])[:50]:
+        fields.append(item.get("a", ""))
+        fields.extend(re.findall(r"\b[A-Z][A-Za-z0-9']+\b", item.get("q", "")))
     words: list[str] = []
     stop = {
         "the", "and", "for", "with", "from", "that", "this", "what", "who", "when",
         "where", "which", "how", "was", "were", "are", "did", "does", "series",
+        "name", "book", "books", "spell", "school", "house", "author", "character",
+        "first", "last", "main", "dark", "wizard", "magic", "magical",
     }
     for token in re.findall(r"[A-Za-z][A-Za-z0-9']+", " ".join(fields).lower()):
         if len(token) >= 4 and token not in stop:

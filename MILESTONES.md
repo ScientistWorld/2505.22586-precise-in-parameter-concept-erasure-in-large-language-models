@@ -1,6 +1,6 @@
 # Reproduction Milestones
 
-**Current: none**
+**Current: method_runs**
 
 ## Progress Log
 
@@ -9,3 +9,9 @@
 - Identified the core algorithm: VocabProj concept feature selection followed by signed SAE-space MLP output row edits with reconstruction-residual preservation.
 - Confirmed the paper's Gemma and Llama instruction-tuned weights are gated here, so the packaged reproduction uses GPT-2 small plus public GPT-2 MLP-output SAEs as a documented resource substitution.
 - Implemented the scaled PISCES pipeline and prepared a first smoke job; no milestone above `none` is claimed until the job completes.
+
+### [2026-06-05 08:18] - method_runs
+- The first compute job completed with exit code 0.
+- Baseline and PISCES prediction artifacts were generated, `scoring/scores.json` was written, and `validate.py --compare` passed.
+- The initial edit erased target QA on the small subset but also collapsed similar-domain behavior, so this supports `method_runs` only, not `core_claim`.
+- Tightened VocabProj token selection and prepared a gentler tau/mu grid for the next job.

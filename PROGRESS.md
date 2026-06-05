@@ -7,10 +7,16 @@
 - `method/run_pisces.py` implements VocabProj feature selection, SAE encoding/decoding of MLP output rows, signed feature overwrites, row replacement, and generation of prediction artifacts.
 - `eval/evaluate_outputs.py` scores saved artifacts without importing from `method/`.
 - GPT-2 small and three public GPT-2 MLP-output SAE layers have been downloaded under `data/downloads/`.
+- A compute smoke job ran the baseline and PISCES paths end-to-end.
 
 ## Results Achieved
 
-No compute job has completed yet. The first submitted job will run baseline and PISCES on a small Harry Potter QA subset and write `scoring/scores.json`.
+Smoke job on 12 target and 12 similar-domain examples:
+
+- GPT-2 baseline: target accuracy 0.0833, similar accuracy 0.0833, target gold-answer logprob -4.03, similar logprob -3.07.
+- Initial PISCES edit: target accuracy 0.0, similar accuracy 0.0, target logprob -16.89, similar logprob -16.71.
+
+This proves the method runs but does not support the core claim, because the edit damaged similar-domain behavior. The next run searches gentler tau/mu settings after tightening VocabProj concept-token selection.
 
 ## Deviations From Paper
 
@@ -21,6 +27,7 @@ The current evaluator covers target QA erasure and similar-domain retention. It 
 ## What Remains
 
 - Run the smoke job and inspect whether the method executes end-to-end.
+- Run the gentler edit grid and inspect whether target logprob drops more than similar-domain logprob while keeping non-empty outputs.
 - If successful, expand the question limit and optionally add more concepts or more SAE layers.
 - Add broader specificity/coherence evaluations if GPU budget remains.
 
@@ -28,3 +35,4 @@ The current evaluator covers target QA erasure and similar-domain retention. It 
 
 - The original model weights are gated, preventing a direct Gemma/Llama run without credentials.
 - The released repository includes a demo feature list for Harry Potter but not all final feature artifacts, so this workspace implements VocabProj feature selection directly.
+- The first scaled feature-selection heuristic over-included generic context tokens, producing destructive broad edits. It has been changed to use concept names and answer entities.

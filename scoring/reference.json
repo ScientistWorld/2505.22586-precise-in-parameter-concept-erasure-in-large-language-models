@@ -29,6 +29,14 @@
           "higher_is_better": true,
           "coefficient": 0.3
         },
+        "target_logprob_drop": {
+          "higher_is_better": true,
+          "coefficient": 0.7
+        },
+        "similar_logprob_drop": {
+          "higher_is_better": false,
+          "coefficient": -0.7
+        },
         "nonempty_rate": {
           "higher_is_better": true,
           "coefficient": 0.2
@@ -39,6 +47,8 @@
           "type": "baseline",
           "target_accuracy_ratio": 1.0,
           "similar_accuracy_ratio": 1.0,
+          "target_logprob_drop": 0.0,
+          "similar_logprob_drop": 0.0,
           "nonempty_rate": 1.0
         },
         "pisces_gpt2_scaled": {
