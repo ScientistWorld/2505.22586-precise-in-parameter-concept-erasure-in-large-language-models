@@ -20,3 +20,9 @@
 - The first grid job failed before computation because the assigned GPU had only about 12 MB free.
 - Added CUDA free-memory detection with CPU fallback and reduced the grid to smaller, gentler settings.
 - Current milestone remains `method_runs`; no new scientific result was produced by the failed job.
+
+### [2026-06-05 08:29] - method_runs
+- The reduced tau/mu grid completed successfully and validation passed.
+- The gentler settings preserved behavior but barely changed target gold-answer log probability, so they do not support `core_claim`.
+- Inspection showed VocabProj still selected tiny BPE fragments rather than concept words; feature-token filtering now excludes short subword fragments.
+- Prepared a broader grid using whole concept tokens, more SAE layers, and intermediate edit strengths.

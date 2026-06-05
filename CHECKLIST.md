@@ -10,5 +10,6 @@
 - [x] Fill scoring reference and target documentation
 - [x] Run compute smoke test
 - [x] Analyze scores and update milestone
-- [ ] Run gentler hyperparameter grid without GPU-placement failure
+- [x] Run gentler hyperparameter grid without GPU-placement failure
+- [ ] Run whole-token VocabProj grid
 - [ ] Reach core-claim metrics on scaled benchmark

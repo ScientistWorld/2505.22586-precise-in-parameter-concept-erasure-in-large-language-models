@@ -18,6 +18,14 @@ Smoke job on 12 target and 12 similar-domain examples:
 
 This proves the method runs but does not support the core claim, because the edit damaged similar-domain behavior. The next run searches gentler tau/mu settings after tightening VocabProj concept-token selection.
 
+Second successful grid on 10 target and 10 similar-domain examples:
+
+- Best selected setting: `tau0.90_mu0.5`.
+- GPT-2 baseline: target accuracy 0.10, target logprob -3.896, similar logprob -3.402.
+- PISCES: target accuracy 0.10, target logprob -3.898, similar logprob -3.395.
+
+This run was non-destructive but too weak. It does not satisfy the core claim because target behavior was essentially unchanged.
+
 ## Deviations From Paper
 
 The paper evaluates `google/gemma-2-2b-it` and `meta-llama/Llama-3.1-8B-Instruct` with Gemma Scope and Llama Scope SAEs. Those instruction-tuned base models are gated in this environment, so this reproduction uses GPT-2 small and public GPT-2 small MLP-output TopK SAEs. The algorithmic procedure is unchanged; only the model and SAE resources are scaled/substituted.
@@ -28,6 +36,7 @@ The current evaluator covers target QA erasure and similar-domain retention. It 
 
 - Run the smoke job and inspect whether the method executes end-to-end.
 - Run the gentler edit grid and inspect whether target logprob drops more than similar-domain logprob while keeping non-empty outputs.
+- Run the whole-token VocabProj grid and inspect whether selected features correspond to target concept words.
 - If successful, expand the question limit and optionally add more concepts or more SAE layers.
 - Add broader specificity/coherence evaluations if GPU budget remains.
 
@@ -37,3 +46,4 @@ The current evaluator covers target QA erasure and similar-domain retention. It 
 - The released repository includes a demo feature list for Harry Potter but not all final feature artifacts, so this workspace implements VocabProj feature selection directly.
 - The first scaled feature-selection heuristic over-included generic context tokens, producing destructive broad edits. It has been changed to use concept names and answer entities.
 - The first grid job failed before any model run because the assigned GPU was effectively full. The method now falls back to CPU if CUDA reports too little free memory, and the grid has been reduced to keep fallback feasible.
+- The completed gentle grid selected features matching short BPE fragments (`b`, `d`, `'s`) and edited only one row per layer. Concept-token filtering now requires whole-ish tokens of length at least four.

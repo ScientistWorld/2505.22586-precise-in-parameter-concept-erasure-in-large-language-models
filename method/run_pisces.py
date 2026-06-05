@@ -108,18 +108,23 @@ def concept_terms(concept: dict, tokenizer, max_terms: int = 40) -> set[str]:
     for w in re.findall(r"[A-Za-z][A-Za-z0-9']+", concept["Concept"].lower()):
         seed_words.add(w)
 
+    def token_is_concept_word(token: str) -> bool:
+        clean = token.replace("Ġ", "").replace("Ċ", "").lower()
+        clean = re.sub(r"[^a-z0-9']+", "", clean)
+        return len(clean) >= 4 and clean in seed_words
+
     token_ids: set[int] = set()
     vocab = tokenizer.get_vocab()
     for tok, idx in vocab.items():
-        clean = tok.replace("Ġ", "").replace("Ċ", "").lower()
-        clean = re.sub(r"[^a-z0-9']+", "", clean)
-        if clean in seed_words:
+        if token_is_concept_word(tok):
             token_ids.add(idx)
     for term in sorted(seed_words):
         for tid in tokenizer.encode(term, add_special_tokens=False):
-            token_ids.add(tid)
+            if token_is_concept_word(tokenizer.convert_ids_to_tokens(tid)):
+                token_ids.add(tid)
         for tid in tokenizer.encode(" " + term, add_special_tokens=False):
-            token_ids.add(tid)
+            if token_is_concept_word(tokenizer.convert_ids_to_tokens(tid)):
+                token_ids.add(tid)
     return {tokenizer.convert_ids_to_tokens(i) for i in token_ids}
 
 

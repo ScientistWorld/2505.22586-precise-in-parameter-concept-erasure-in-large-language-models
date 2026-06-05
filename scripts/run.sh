@@ -8,15 +8,16 @@ bash scripts/download.sh
 rm -rf artifacts/hp_grid
 mkdir -p artifacts/hp_grid
 
-for tau in 0.90 0.97; do
-  for mu in 0.25 0.5 1.0; do
+for tau in 0.40 0.65 0.85; do
+  for mu in 2 4 8; do
     name="tau${tau}_mu${mu}"
     echo "=== Running ${name} ==="
-    LIMIT="${LIMIT:-10}" \
+    LIMIT="${LIMIT:-16}" \
       TAU="$tau" \
       MU="$mu" \
-      LAYERS="${LAYERS:-4,8}" \
-      MAX_FEATURES_PER_LAYER="${MAX_FEATURES_PER_LAYER:-1}" \
+      LAYERS="${LAYERS:-4,8,10}" \
+      VOCAB_TOP_K="${VOCAB_TOP_K:-200}" \
+      MAX_FEATURES_PER_LAYER="${MAX_FEATURES_PER_LAYER:-3}" \
       MIN_CUDA_FREE_GB="${MIN_CUDA_FREE_GB:-2.0}" \
       OUTPUT_DIR="artifacts/hp_grid/${name}" \
       bash scripts/reproduce.sh
