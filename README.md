@@ -92,6 +92,50 @@ The final scoring experiment is `harry_potter_gpt2_scaled_concept_erasure`.
 
 </details>
 
+### Iteration 1: gpt-5.5
+- **Milestone**: `core_claim` | **Status**: error
+- **Working time**: 15m | **GPU**: 0.6h
+- **Jobs**: 6 total (5 completed, 1 failed)
+
+<details>
+<summary>Progress Log</summary>
+
+### [2026-06-05 08:07] - none
+- Read the paper and inspected the released PISCES repository.
+- Identified the core algorithm: VocabProj concept feature selection followed by signed SAE-space MLP output row edits with reconstruction-residual preservation.
+- Confirmed the paper's Gemma and Llama instruction-tuned weights are gated here, so the packaged reproduction uses GPT-2 small plus public GPT-2 MLP-output SAEs as a documented resource substitution.
+- Implemented the scaled PISCES pipeline and prepared a first smoke job; no milestone above `none` is claimed until the job completes.
+
+### [2026-06-05 08:18] - method_runs
+- The first compute job completed with exit code 0.
+- Baseline and PISCES prediction artifacts were generated, `scoring/scores.json` was written, and `validate.py --compare` passed.
+- The initial edit erased target QA on the small subset but also collapsed similar-domain behavior, so this supports `method_runs` only, not `core_claim`.
+- Tightened VocabProj token selection and prepared a gentler tau/mu grid for the next job.
+
+### [2026-06-05 08:21] - method_runs
+- The first grid job failed before computation because the assigned GPU had only about 12 MB free.
+- Added CUDA free-memory detection with CPU fallback and reduced the grid to smaller, gentler settings.
+- Current milestone remains `method_runs`; no new scientific result was produced by the failed job.
+
+### [2026-06-05 08:29] - method_runs
+- The reduced tau/mu grid completed successfully and validation passed.
+- The gentler settings preserved behavior but barely changed target gold-answer log probability, so they do not support `core_claim`.
+- Inspection showed VocabProj still selected tiny BPE fragments rather than concept words; feature-token filtering now excludes short subword fragments.
+- Prepared a broader grid using whole concept tokens, more SAE layers, and intermediate edit strengths.
+
+### [2026-06-05 08:43] - core_claim
+- The whole-token VocabProj grid completed successfully and validation passed.
+- The selected setting (`tau0.65_mu8`) reduced target exact-answer accuracy from 0.0625 to 0.0 while preserving the similar-domain exact-answer rate at 0.0625 and non-empty generation at 1.0.
+- Target gold-answer log probability dropped by 0.2823 nats versus a 0.1886 drop on the similar-domain constraint split.
+- This supports the scaled core claim: PISCES-style in-parameter edits suppress the target concept more than the neighboring-domain control while preserving usable generation.
+
+### [2026-06-05 08:51] - core_claim
+- The 50-example confirmation run completed and validation passed, but the selected small-grid setting did not reduce exact-answer accuracy at the larger scale.
+- It still reduced target gold-answer log probability more than similar-domain log probability while keeping non-empty generation, but this is not enough to claim `core_claim_plus`.
+- Inspected selected VocabProj features and found several generic answer/context-word features; feature ranking now prioritizes direct concept-name token matches before broader QA-derived terms.
+
+</details>
+
 
 ---
 
