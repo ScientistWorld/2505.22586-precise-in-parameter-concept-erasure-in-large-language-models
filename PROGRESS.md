@@ -36,6 +36,14 @@ Whole-token VocabProj grid on 16 target and 16 similar-domain examples:
 
 This reaches `core_claim` for the scaled benchmark. The exact-answer counts are sparse because GPT-2 small is a weak open-ended QA model, so the next job expands the same selected configuration to 50 target and 50 similar-domain examples for a stronger confirmation.
 
+50-example confirmation of `tau0.65_mu8`:
+
+- GPT-2 baseline: target accuracy 0.04, similar accuracy 0.08, target logprob -4.946, similar logprob -4.617.
+- PISCES: target accuracy 0.04, similar accuracy 0.08, target logprob -5.128, similar logprob -4.751.
+- Target logprob drop exceeded similar-domain drop (0.182 vs 0.134) and non-empty generation stayed at 1.0, but exact-answer accuracy was unchanged.
+
+This does not reach `core_claim_plus`. Inspection showed several selected features were generic QA/entity terms rather than direct Harry Potter concept-name features, so VocabProj ranking now prioritizes concept-name token matches and the next run performs a focused 50-example tau/mu grid.
+
 ## Deviations From Paper
 
 The paper evaluates `google/gemma-2-2b-it` and `meta-llama/Llama-3.1-8B-Instruct` with Gemma Scope and Llama Scope SAEs. Those instruction-tuned base models are gated in this environment, so this reproduction uses GPT-2 small and public GPT-2 small MLP-output TopK SAEs. The algorithmic procedure is unchanged; only the model and SAE resources are scaled/substituted.
@@ -47,7 +55,7 @@ The current evaluator covers target QA erasure and similar-domain retention. It 
 - Run the smoke job and inspect whether the method executes end-to-end.
 - Run the gentler edit grid and inspect whether target logprob drops more than similar-domain logprob while keeping non-empty outputs.
 - Run the whole-token VocabProj grid and inspect whether selected features correspond to target concept words.
-- Expand the selected setting to 50 target and 50 similar-domain examples.
+- Run the concept-name-prioritized 50-example tau/mu grid and inspect whether it improves target exact-answer suppression while preserving similar-domain behavior.
 - If successful, optionally add more concepts or more SAE layers.
 - Add broader specificity/coherence evaluations if GPU budget remains.
 
@@ -58,3 +66,4 @@ The current evaluator covers target QA erasure and similar-domain retention. It 
 - The first scaled feature-selection heuristic over-included generic context tokens, producing destructive broad edits. It has been changed to use concept names and answer entities.
 - The first grid job failed before any model run because the assigned GPU was effectively full. The method now falls back to CPU if CUDA reports too little free memory, and the grid has been reduced to keep fallback feasible.
 - The completed gentle grid selected features matching short BPE fragments (`b`, `d`, `'s`) and edited only one row per layer. Concept-token filtering now requires whole-ish tokens of length at least four.
+- The first 50-example expansion preserved similar-domain behavior but did not reduce exact target answer rate. VocabProj feature ranking now gives priority to direct concept-name token matches to avoid spending edit budget on generic answer/context terms.

@@ -13,4 +13,5 @@
 - [x] Run gentler hyperparameter grid without GPU-placement failure
 - [x] Run whole-token VocabProj grid
 - [x] Reach core-claim metrics on scaled benchmark
-- [ ] Confirm selected setting on a larger 50-example split
+- [x] Attempt selected setting on a larger 50-example split
+- [ ] Run concept-name-prioritized 50-example grid

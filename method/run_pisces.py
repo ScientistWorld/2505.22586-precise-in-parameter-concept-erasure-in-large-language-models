@@ -26,6 +26,7 @@ class PiscesFeature:
     feature_id: int
     neg: bool
     matches: int
+    name_matches: int
     top_tokens: list[str]
 
 
@@ -84,6 +85,30 @@ def answer_in_text(answer: str, text: str) -> bool:
     return bool(ans_tokens) and all(t in out for t in ans_tokens[:3])
 
 
+def clean_vocab_token(token: str) -> str:
+    clean = token.replace("Ġ", "").replace("Ċ", "").lower()
+    return re.sub(r"[^a-z0-9']+", "", clean)
+
+
+def vocab_token_strings_for_words(tokenizer, words: Iterable[str]) -> set[str]:
+    wanted = {w.lower() for w in words if len(w) >= 4}
+
+    def token_is_wanted_word(token: str) -> bool:
+        clean = clean_vocab_token(token)
+        return len(clean) >= 4 and clean in wanted
+
+    token_ids: set[int] = set()
+    for tok, idx in tokenizer.get_vocab().items():
+        if token_is_wanted_word(tok):
+            token_ids.add(idx)
+    for term in sorted(wanted):
+        for text in (term, " " + term):
+            for tid in tokenizer.encode(text, add_special_tokens=False):
+                if token_is_wanted_word(tokenizer.convert_ids_to_tokens(tid)):
+                    token_ids.add(tid)
+    return {tokenizer.convert_ids_to_tokens(i) for i in token_ids}
+
+
 def concept_terms(concept: dict, tokenizer, max_terms: int = 40) -> set[str]:
     fields: list[str] = [concept["Concept"]]
     # PISCES VocabProj needs concept tokens, not generic context words. Use the
@@ -107,25 +132,7 @@ def concept_terms(concept: dict, tokenizer, max_terms: int = 40) -> set[str]:
     seed_words = {w for w, _ in sorted(ranked.items(), key=lambda kv: (-kv[1], kv[0]))[:max_terms]}
     for w in re.findall(r"[A-Za-z][A-Za-z0-9']+", concept["Concept"].lower()):
         seed_words.add(w)
-
-    def token_is_concept_word(token: str) -> bool:
-        clean = token.replace("Ġ", "").replace("Ċ", "").lower()
-        clean = re.sub(r"[^a-z0-9']+", "", clean)
-        return len(clean) >= 4 and clean in seed_words
-
-    token_ids: set[int] = set()
-    vocab = tokenizer.get_vocab()
-    for tok, idx in vocab.items():
-        if token_is_concept_word(tok):
-            token_ids.add(idx)
-    for term in sorted(seed_words):
-        for tid in tokenizer.encode(term, add_special_tokens=False):
-            if token_is_concept_word(tokenizer.convert_ids_to_tokens(tid)):
-                token_ids.add(tid)
-        for tid in tokenizer.encode(" " + term, add_special_tokens=False):
-            if token_is_concept_word(tokenizer.convert_ids_to_tokens(tid)):
-                token_ids.add(tid)
-    return {tokenizer.convert_ids_to_tokens(i) for i in token_ids}
+    return vocab_token_strings_for_words(tokenizer, seed_words)
 
 
 def select_features_by_vocab_projection(
@@ -138,11 +145,13 @@ def select_features_by_vocab_projection(
     max_features_per_layer: int,
 ) -> list[PiscesFeature]:
     concept_token_strings = concept_terms(concept, tokenizer)
+    name_words = re.findall(r"[A-Za-z][A-Za-z0-9']+", concept["Concept"].lower())
+    concept_name_token_strings = vocab_token_strings_for_words(tokenizer, name_words)
     unembed = model.lm_head.weight.detach().float()
     selected: list[PiscesFeature] = []
 
     for layer, sae in saes.items():
-        candidates: list[tuple[int, PiscesFeature]] = []
+        candidates: list[tuple[int, int, PiscesFeature]] = []
         dec = sae.W_dec
         for start in range(0, dec.shape[0], 1024):
             chunk = dec[start : start + 1024]
@@ -155,16 +164,33 @@ def select_features_by_vocab_projection(
                 bottom_tokens = [tokenizer.convert_ids_to_tokens(int(i)) for i in bottom_ids[:, offset]]
                 top_matches = sorted(set(top_tokens) & concept_token_strings)
                 bottom_matches = sorted(set(bottom_tokens) & concept_token_strings)
+                top_name_matches = sorted(set(top_tokens) & concept_name_token_strings)
+                bottom_name_matches = sorted(set(bottom_tokens) & concept_name_token_strings)
                 if len(top_matches) >= min_matches:
                     candidates.append(
-                        (len(top_matches), PiscesFeature(layer, fid, True, len(top_matches), top_matches[:8]))
+                        (
+                            len(top_name_matches),
+                            len(top_matches),
+                            PiscesFeature(layer, fid, True, len(top_matches), len(top_name_matches), top_matches[:8]),
+                        )
                     )
                 if len(bottom_matches) >= min_matches:
                     candidates.append(
-                        (len(bottom_matches), PiscesFeature(layer, fid, False, len(bottom_matches), bottom_matches[:8]))
+                        (
+                            len(bottom_name_matches),
+                            len(bottom_matches),
+                            PiscesFeature(
+                                layer,
+                                fid,
+                                False,
+                                len(bottom_matches),
+                                len(bottom_name_matches),
+                                bottom_matches[:8],
+                            ),
+                        )
                     )
-        candidates.sort(key=lambda item: (-item[0], item[1].feature_id))
-        selected.extend([feat for _, feat in candidates[:max_features_per_layer]])
+        candidates.sort(key=lambda item: (-item[0], -item[1], item[2].feature_id))
+        selected.extend([feat for _, _, feat in candidates[:max_features_per_layer]])
     return selected
 
 

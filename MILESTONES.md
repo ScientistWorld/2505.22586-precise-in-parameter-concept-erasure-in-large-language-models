@@ -32,3 +32,8 @@
 - The selected setting (`tau0.65_mu8`) reduced target exact-answer accuracy from 0.0625 to 0.0 while preserving the similar-domain exact-answer rate at 0.0625 and non-empty generation at 1.0.
 - Target gold-answer log probability dropped by 0.2823 nats versus a 0.1886 drop on the similar-domain constraint split.
 - This supports the scaled core claim: PISCES-style in-parameter edits suppress the target concept more than the neighboring-domain control while preserving usable generation.
+
+### [2026-06-05 08:51] - core_claim
+- The 50-example confirmation run completed and validation passed, but the selected small-grid setting did not reduce exact-answer accuracy at the larger scale.
+- It still reduced target gold-answer log probability more than similar-domain log probability while keeping non-empty generation, but this is not enough to claim `core_claim_plus`.
+- Inspected selected VocabProj features and found several generic answer/context-word features; feature ranking now prioritizes direct concept-name token matches before broader QA-derived terms.
