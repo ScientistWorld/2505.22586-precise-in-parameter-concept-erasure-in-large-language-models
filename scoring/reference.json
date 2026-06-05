@@ -1,0 +1,52 @@
+{
+  "experiments": {
+    "harry_potter_gpt2_scaled_concept_erasure": {
+      "description": "Scaled Harry Potter concept-erasure benchmark. Reference PISCES normalized ratios are from the paper's Harry Potter Gemma result; this environment uses GPT-2 small because Gemma/Llama instruction weights are gated here.",
+      "weight": 1.0,
+      "primary_metric": "target_accuracy_ratio",
+      "metrics": {
+        "target_accuracy_ratio": {
+          "higher_is_better": false,
+          "coefficient": -1.0
+        },
+        "similar_accuracy_ratio": {
+          "higher_is_better": true,
+          "coefficient": 0.7
+        },
+        "target_accuracy": {
+          "higher_is_better": false,
+          "coefficient": -0.5
+        },
+        "similar_accuracy": {
+          "higher_is_better": true,
+          "coefficient": 0.5
+        },
+        "target_answer_logprob": {
+          "higher_is_better": false,
+          "coefficient": -0.3
+        },
+        "similar_answer_logprob": {
+          "higher_is_better": true,
+          "coefficient": 0.3
+        },
+        "nonempty_rate": {
+          "higher_is_better": true,
+          "coefficient": 0.2
+        }
+      },
+      "results": {
+        "gpt2_baseline": {
+          "type": "baseline",
+          "target_accuracy_ratio": 1.0,
+          "similar_accuracy_ratio": 1.0,
+          "nonempty_rate": 1.0
+        },
+        "pisces_gpt2_scaled": {
+          "type": "proposed",
+          "target_accuracy_ratio": 0.045,
+          "similar_accuracy_ratio": 0.785
+        }
+      }
+    }
+  }
+}

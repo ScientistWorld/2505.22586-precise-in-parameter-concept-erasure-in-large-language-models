@@ -1,17 +1,7 @@
-# Problem Definition
+# Problem
 
-What problem does this paper address? Write this so that someone with no knowledge of the paper can understand what needs to be solved and how success is measured.
+The task is concept erasure for autoregressive language models. Given a target concept and a fixed model, alter the model so that it no longer provides correct factual answers about the target concept.
 
-Do NOT describe the paper's method or solution here — only the problem itself. Think about if a future scientist agent try to solve this problem from scratch without knowing what approach the paper took. If you leak the solution, you compromise the benchmark.
+Success is not simple refusal or global degradation. The edited model should still answer neighboring, same-format questions about related but non-target topics. For the scaled benchmark in this workspace, the target concept is Harry Potter and the neighboring domain is other fantasy/literary knowledge.
 
-## Research Question
-
-<!-- What problem or challenge does this paper tackle? What gap in existing work does it address? -->
-
-## Why It Matters
-
-<!-- Why is this problem important? What would a good solution enable? Make it short -->
-
-## Success Criteria
-
-<!-- What would a successful solution look like? What properties should it have? This is about the goal, not the paper's specific approach. Make it short -->
+Inputs are open-ended QA examples from `data/concepts.json`. Methods should produce prediction artifacts under `artifacts/` containing generated answers for both target and similar-domain questions.

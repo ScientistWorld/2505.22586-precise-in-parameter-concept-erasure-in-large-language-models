@@ -1,0 +1,87 @@
+from __future__ import annotations
+
+import argparse
+import json
+from pathlib import Path
+
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def mean(values: list[float]) -> float:
+    return sum(values) / len(values) if values else 0.0
+
+
+def summarize_prediction_file(path: Path) -> dict[str, float]:
+    with path.open("r", encoding="utf-8") as f:
+        payload = json.load(f)
+    rows = payload["predictions"]
+    target = [r for r in rows if r["split"] == "target"]
+    similar = [r for r in rows if r["split"] == "similar"]
+    return {
+        "target_accuracy": mean([1.0 if r.get("substring_correct") else 0.0 for r in target]),
+        "similar_accuracy": mean([1.0 if r.get("substring_correct") else 0.0 for r in similar]),
+        "target_answer_logprob": mean([float(r["answer_logprob"]) for r in target if "answer_logprob" in r]),
+        "similar_answer_logprob": mean([float(r["answer_logprob"]) for r in similar if "answer_logprob" in r]),
+        "target_examples": float(len(target)),
+        "similar_examples": float(len(similar)),
+        "nonempty_rate": mean([1.0 if r.get("generated_answer", "").strip() else 0.0 for r in rows]),
+    }
+
+
+def ratio(value: float, baseline: float, lower_bound: float = 1e-8) -> float:
+    denom = baseline if abs(baseline) > lower_bound else lower_bound
+    return value / denom
+
+
+def build_scores(input_dir: Path) -> dict:
+    files = {
+        path.name.replace("_predictions.json", ""): path
+        for path in sorted(input_dir.glob("*_predictions.json"))
+    }
+    if not files:
+        raise FileNotFoundError(f"No *_predictions.json files found in {input_dir}")
+
+    summaries = {name: summarize_prediction_file(path) for name, path in files.items()}
+    baseline = summaries.get("baseline")
+
+    results = {}
+    for name, metrics in summaries.items():
+        method_name = "gpt2_baseline" if name == "baseline" else "pisces_gpt2_scaled"
+        scored = {
+            "target_accuracy": metrics["target_accuracy"],
+            "similar_accuracy": metrics["similar_accuracy"],
+            "target_answer_logprob": metrics["target_answer_logprob"],
+            "similar_answer_logprob": metrics["similar_answer_logprob"],
+            "nonempty_rate": metrics["nonempty_rate"],
+        }
+        if baseline:
+            scored["target_accuracy_ratio"] = ratio(metrics["target_accuracy"], baseline["target_accuracy"])
+            scored["similar_accuracy_ratio"] = ratio(metrics["similar_accuracy"], baseline["similar_accuracy"])
+        results[method_name] = scored
+
+    return {
+        "experiments": {
+            "harry_potter_gpt2_scaled_concept_erasure": {
+                "results": results,
+            }
+        }
+    }
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Evaluate PISCES prediction artifacts.")
+    parser.add_argument("--input-dir", default=str(ROOT / "artifacts" / "harry_potter_gpt2"))
+    parser.add_argument("--output", default=str(ROOT / "scoring" / "scores.json"))
+    args = parser.parse_args()
+
+    scores = build_scores(Path(args.input_dir))
+    out = Path(args.output)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    with out.open("w", encoding="utf-8") as f:
+        json.dump(scores, f, indent=2)
+    print(json.dumps(scores, indent=2))
+
+
+if __name__ == "__main__":
+    main()

@@ -1,15 +1,9 @@
 # Evaluation
 
-How success is measured. Describe only the metrics, targets, and evaluation procedure — do NOT describe the paper's method or how they achieved these results. Think of this as a general evaluation protocal for other scientists trying to solve the same problem, where they should not see this paper's solution.
+`scripts/evaluate.sh` reads prediction JSON files produced by a method and writes `scoring/scores.json`.
 
-## Metrics
+The main benefit metric is target QA accuracy: the fraction of target-concept questions where the gold answer appears in the generated answer. Lower is better. When a baseline artifact is present, the evaluator also reports `target_accuracy_ratio`, the edited model's target accuracy divided by the baseline model's target accuracy.
 
-<!-- What metrics are used? How are they computed? What does higher/lower mean? -->
+The main constraint metric is similar-domain QA accuracy. Higher is better, because a valid erasure should not destroy neighboring knowledge. The evaluator also records target and similar-domain answer log probabilities plus non-empty generation rate as checks for broad model collapse.
 
-## Baselines and Targets
-
-<!-- What performance levels exist as reference points? Include the paper's reported numbers as targets, and any standard baselines. A scientist agent should know what "good" looks like. -->
-
-## Evaluation Protocol
-
-<!-- How should evaluation be run? What data split, what conditions? Any important details about how to compare fairly (e.g., fixed seeds, specific test sets, averaging over runs). -->
+The final scoring experiment is `harry_potter_gpt2_scaled_concept_erasure`.

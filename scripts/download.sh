@@ -1,30 +1,27 @@
 #!/bin/bash
-# Download all data and models needed for this environment.
-#
-# Run on a node with internet access BEFORE building the container
-# or submitting compute jobs.
-#
-# This script should be idempotent — safe to run multiple times.
-# It should skip files that already exist.
-#
-# Update the storage estimate below as you add downloads.
-#
-# Estimated total download size: TODO GB
-# Estimated disk usage after extraction: TODO GB
-#
-# During reproduction, prefer downloading to shared directories
-# (shared/datasets/, shared/models/) so other papers can reuse them.
-# You do not need to run this script during reproduction — it exists
-# for future portability. Write it to download to workspace-local
-# paths (data/, checkpoints/) instead of the shared directories
-# so a future user with just the workspace can run this script and get everything they need.
+# Estimated download size: about 750 MB.
+# Disk usage after download: about 750 MB under data/downloads/.
+set -euo pipefail
 
-set -e
+cd /home/user
 
-cd "$(dirname "$0")"
+mkdir -p data/downloads/gpt2
 
-# TODO: implement downloads
-# Examples:
-#   wget -nc https://example.com/dataset.tar.gz -P data/
-#   python -c "from huggingface_hub import snapshot_download; snapshot_download('model/name', local_dir='checkpoints/')"
-#   huggingface-cli download Qwen/Qwen3-1.7B --local-dir /checkpoints/Qwen3-1.7B
+GPT2_BASE="https://huggingface.co/gpt2/resolve/main"
+for file in config.json generation_config.json tokenizer_config.json vocab.json merges.txt tokenizer.json model.safetensors; do
+  if [ ! -s "data/downloads/gpt2/${file}" ]; then
+    curl -L --fail --retry 3 "${GPT2_BASE}/${file}" -o "data/downloads/gpt2/${file}"
+  fi
+done
+
+SAE_BASE="https://huggingface.co/anhtu77/sae-topk-32-gpt2-small/resolve/main"
+for layer in 4 8 10; do
+  dir="data/downloads/sae-topk-32-gpt2-small/blocks.${layer}.hook_mlp_out"
+  mkdir -p "$dir"
+  if [ ! -s "${dir}/cfg.json" ]; then
+    curl -L --fail --retry 3 "${SAE_BASE}/blocks.${layer}.hook_mlp_out/cfg.json" -o "${dir}/cfg.json"
+  fi
+  if [ ! -s "${dir}/sae_weights.safetensors" ]; then
+    curl -L --fail --retry 3 "${SAE_BASE}/blocks.${layer}.hook_mlp_out/sae_weights.safetensors" -o "${dir}/sae_weights.safetensors"
+  fi
+done

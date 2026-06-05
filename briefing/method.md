@@ -1,15 +1,15 @@
-# Paper's Method
+# Method
 
-How the paper approaches the problem, i.e. the paper's core contributions.
+The paper proposes PISCES, a precise in-parameter concept erasure method for language models.
 
-## Key Contribution
+PISCES uses sparse autoencoders trained on MLP output activations as a disentangled feature space. For a target concept, it finds SAE features whose decoder vectors project through the model unembedding to concept-related tokens. It then edits the rows of the model's MLP output matrix whose SAE feature activation is large for those concept features.
 
-<!-- What is the paper's main contribution? -->
+For each selected feature, the method:
 
-## Approach
+1. Encodes each MLP output row with the SAE encoder.
+2. Selects rows whose concept-feature activation exceeds a threshold fraction of the maximum row activation.
+3. Overwrites the concept-feature activation with a signed suppression value.
+4. Decodes the edited SAE latent back to hidden space.
+5. Adds the SAE reconstruction residual from the original row and writes the edited row back into the model.
 
-<!-- How does the paper solve the problem? Key ideas, architecture, algorithm. -->
-
-## Main Claims
-
-<!-- What are the paper's central claims? Which are primary vs. secondary? -->
+This workspace implements those same computational steps for GPT-2 small using public GPT-2 MLP-output TopK SAEs. The original paper evaluated Gemma-2-2B-it and Llama-3.1-8B-it, but those instruction-tuned weights are gated in this environment.
