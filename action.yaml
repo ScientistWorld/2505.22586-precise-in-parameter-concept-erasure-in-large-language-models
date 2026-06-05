@@ -2,4 +2,4 @@ action: submit
 gpus: 1
 test: false
 milestone: method_runs
-notes: "Retry the gentler PISCES tau/mu grid with CUDA free-memory fallback and fewer configs/layers after the previous job was placed on a full GPU."
+notes: "Run a whole-token VocabProj PISCES grid after filtering out short BPE fragments; evaluate whether target gold-answer logprob drops while similar-domain logprob is retained."
