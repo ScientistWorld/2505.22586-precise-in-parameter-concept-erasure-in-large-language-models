@@ -1,5 +1,5 @@
 action: submit
 gpus: 1
-test: true
-milestone: none
-notes: "Smoke-test the scaled PISCES pipeline on GPT-2 small: run baseline and PISCES on 12 Harry Potter target/similar-domain QA examples, write scores.json, and validate the workspace."
+test: false
+milestone: method_runs
+notes: "Run a 9-point tau/mu grid with tightened VocabProj concept-token selection to find a less destructive scaled PISCES edit; select the best scored artifact and validate."
