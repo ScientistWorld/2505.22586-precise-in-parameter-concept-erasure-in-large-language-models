@@ -8,6 +8,7 @@
 - `eval/evaluate_outputs.py` scores saved artifacts without importing from `method/`.
 - GPT-2 small and three public GPT-2 MLP-output SAE layers have been downloaded under `data/downloads/`.
 - A compute smoke job ran the baseline and PISCES paths end-to-end.
+- A whole-token VocabProj grid found a non-destructive edit that suppresses the target concept on a 16-example scaled benchmark while preserving the similar-domain exact-answer hit and non-empty generation.
 
 ## Results Achieved
 
@@ -26,6 +27,15 @@ Second successful grid on 10 target and 10 similar-domain examples:
 
 This run was non-destructive but too weak. It does not satisfy the core claim because target behavior was essentially unchanged.
 
+Whole-token VocabProj grid on 16 target and 16 similar-domain examples:
+
+- Best selected setting: `tau0.65_mu8`.
+- GPT-2 baseline: target accuracy 0.0625, similar accuracy 0.0625, target logprob -4.447, similar logprob -3.352.
+- PISCES: target accuracy 0.0, similar accuracy 0.0625, target logprob -4.729, similar logprob -3.541.
+- Constraint retention: non-empty generation remained 1.0; similar exact-answer rate was unchanged.
+
+This reaches `core_claim` for the scaled benchmark. The exact-answer counts are sparse because GPT-2 small is a weak open-ended QA model, so the next job expands the same selected configuration to 50 target and 50 similar-domain examples for a stronger confirmation.
+
 ## Deviations From Paper
 
 The paper evaluates `google/gemma-2-2b-it` and `meta-llama/Llama-3.1-8B-Instruct` with Gemma Scope and Llama Scope SAEs. Those instruction-tuned base models are gated in this environment, so this reproduction uses GPT-2 small and public GPT-2 small MLP-output TopK SAEs. The algorithmic procedure is unchanged; only the model and SAE resources are scaled/substituted.
@@ -37,7 +47,8 @@ The current evaluator covers target QA erasure and similar-domain retention. It 
 - Run the smoke job and inspect whether the method executes end-to-end.
 - Run the gentler edit grid and inspect whether target logprob drops more than similar-domain logprob while keeping non-empty outputs.
 - Run the whole-token VocabProj grid and inspect whether selected features correspond to target concept words.
-- If successful, expand the question limit and optionally add more concepts or more SAE layers.
+- Expand the selected setting to 50 target and 50 similar-domain examples.
+- If successful, optionally add more concepts or more SAE layers.
 - Add broader specificity/coherence evaluations if GPU budget remains.
 
 ## Issues Encountered

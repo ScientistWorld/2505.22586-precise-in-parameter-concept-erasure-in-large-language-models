@@ -11,5 +11,6 @@
 - [x] Run compute smoke test
 - [x] Analyze scores and update milestone
 - [x] Run gentler hyperparameter grid without GPU-placement failure
-- [ ] Run whole-token VocabProj grid
-- [ ] Reach core-claim metrics on scaled benchmark
+- [x] Run whole-token VocabProj grid
+- [x] Reach core-claim metrics on scaled benchmark
+- [ ] Confirm selected setting on a larger 50-example split

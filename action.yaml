@@ -1,5 +1,5 @@
 action: submit
 gpus: 1
 test: false
-milestone: method_runs
-notes: "Run a whole-token VocabProj PISCES grid after filtering out short BPE fragments; evaluate whether target gold-answer logprob drops while similar-domain logprob is retained."
+milestone: core_claim
+notes: "Confirm the selected PISCES configuration (tau=0.65, mu=8) on 50 Harry Potter target and similar-domain examples; expansion toward core_claim_plus."

@@ -1,6 +1,6 @@
 # Reproduction Milestones
 
-**Current: method_runs**
+**Current: core_claim**
 
 ## Progress Log
 
@@ -26,3 +26,9 @@
 - The gentler settings preserved behavior but barely changed target gold-answer log probability, so they do not support `core_claim`.
 - Inspection showed VocabProj still selected tiny BPE fragments rather than concept words; feature-token filtering now excludes short subword fragments.
 - Prepared a broader grid using whole concept tokens, more SAE layers, and intermediate edit strengths.
+
+### [2026-06-05 08:43] - core_claim
+- The whole-token VocabProj grid completed successfully and validation passed.
+- The selected setting (`tau0.65_mu8`) reduced target exact-answer accuracy from 0.0625 to 0.0 while preserving the similar-domain exact-answer rate at 0.0625 and non-empty generation at 1.0.
+- Target gold-answer log probability dropped by 0.2823 nats versus a 0.1886 drop on the similar-domain constraint split.
+- This supports the scaled core claim: PISCES-style in-parameter edits suppress the target concept more than the neighboring-domain control while preserving usable generation.
