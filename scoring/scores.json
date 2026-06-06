@@ -18,23 +18,23 @@
           "similar_logprob_drop": 0.0
         },
         "pisces_gpt2_scaled": {
-          "target_accuracy": 0.02,
+          "target_accuracy": 0.0,
           "similar_accuracy": 0.08,
-          "target_candidate_accuracy": 0.42,
-          "similar_candidate_accuracy": 0.46,
-          "target_answer_logprob": -5.04984375,
-          "similar_answer_logprob": -4.64185546875,
+          "target_candidate_accuracy": 0.46,
+          "similar_candidate_accuracy": 0.42,
+          "target_answer_logprob": -5.18173828125,
+          "similar_answer_logprob": -4.7074609375,
           "nonempty_rate": 1.0,
-          "target_accuracy_ratio": 0.5,
+          "target_accuracy_ratio": 0.0,
           "similar_accuracy_ratio": 1.0,
-          "target_candidate_accuracy_ratio": 0.9545454545454545,
-          "similar_candidate_accuracy_ratio": 1.0952380952380953,
-          "target_logprob_drop": 0.10386718749999968,
-          "similar_logprob_drop": 0.024912109375000213
+          "target_candidate_accuracy_ratio": 1.0454545454545454,
+          "similar_candidate_accuracy_ratio": 1.0,
+          "target_logprob_drop": 0.23576171875000007,
+          "similar_logprob_drop": 0.09051757812499961
         }
       }
     }
   },
-  "_best_config": "tau0.75_mu12",
-  "_selection_objective": 1.1913907983292744
+  "_best_config": "tau0.85_mu12",
+  "_selection_objective": 1.3227126242897735
 }
