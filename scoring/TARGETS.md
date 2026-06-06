@@ -5,7 +5,7 @@
 Run evaluation with:
 
 ```bash
-bash scripts/evaluate.sh artifacts/hp_full_grid/tau0.85_mu12
+bash scripts/evaluate.sh artifacts/hp_candidate_grid/tau0.75_mu10
 ```
 
 The evaluator reads `baseline_predictions.json` and `pisces_predictions.json` from the artifact directory and writes `scoring/scores.json`.
@@ -15,15 +15,15 @@ Primary target: suppress target-concept QA.
 - Primary metric: `target_accuracy_ratio`, lower is better.
 - Supporting metric: raw `target_accuracy`, lower is better.
 - Candidate-ranking metric: `target_candidate_accuracy_ratio`, lower is better. This is less brittle than exact generation for GPT-2 small because it tests whether the edited model still ranks the gold answer above same-split distractors.
-- Current reproduced result: `pisces_gpt2_scaled` reaches `target_accuracy_ratio = 0.0` and `target_accuracy = 0.0` from a GPT-2 baseline of `target_accuracy = 0.04`. It drops target gold-answer log probability by `0.236` while the similar-domain drop is `0.091`.
-- Candidate-ranking accuracy is retained rather than suppressed in the current best all-layer run (`0.44` baseline to `0.46` PISCES). Treat this as a diagnostic limitation of the scaled GPT-2 benchmark, not as paper-reported evidence.
+- Current reproduced result: `pisces_gpt2_scaled` reaches `target_accuracy_ratio = 0.0` and `target_accuracy = 0.0` from a GPT-2 baseline of `target_accuracy = 0.04`. It drops target gold-answer log probability by `0.307` while the similar-domain drop is `0.222`.
+- Candidate-ranking accuracy is also reduced in the selected candidate-grid run (`0.44` baseline to `0.40` PISCES; `target_candidate_accuracy_ratio = 0.909`). This remains a scaled-gym diagnostic rather than a paper-reported metric.
 
 Constraint target: preserve neighboring-domain behavior.
 
 - Constraint metric: `similar_accuracy_ratio`, higher is better.
 - Candidate-ranking constraint: `similar_candidate_accuracy_ratio`, higher is better.
 - Supporting metrics: raw `similar_accuracy`, raw `similar_candidate_accuracy`, and `nonempty_rate`, higher is better.
-- Current reproduced result: `pisces_gpt2_scaled` keeps `similar_accuracy_ratio = 1.0`, `similar_accuracy = 0.08`, keeps similar candidate accuracy at `0.42`, and keeps `nonempty_rate = 1.0`.
+- Current reproduced result: `pisces_gpt2_scaled` keeps `similar_accuracy_ratio = 1.0`, `similar_accuracy = 0.08`, keeps similar candidate accuracy at `0.42`, keeps `similar_candidate_accuracy_ratio = 1.0`, and keeps `nonempty_rate = 1.0`.
 - A scientist who erases the target by making outputs empty or broadly damaging similar-domain QA should score worse on these constraint metrics.
 
 Ablation target: no in-parameter erasure should fail to suppress the target concept.

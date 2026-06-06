@@ -6,23 +6,30 @@
 - The released concept QA data has been copied into tracked `data/concepts.json`.
 - `method/run_pisces.py` implements VocabProj feature selection, SAE encoding/decoding of MLP output rows, signed feature overwrites, row replacement, and generation of prediction artifacts.
 - `eval/evaluate_outputs.py` scores saved artifacts without importing from `method/`.
-- GPT-2 small and three public GPT-2 MLP-output SAE layers have been downloaded under `data/downloads/`.
+- GPT-2 small and twelve public GPT-2 MLP-output SAE layers have been downloaded under `data/downloads/`.
 - A compute smoke job ran the baseline and PISCES paths end-to-end.
 - A whole-token VocabProj grid found a non-destructive edit that suppresses the target concept on a 16-example scaled benchmark while preserving the similar-domain exact-answer hit and non-empty generation.
 - A concept-name-prioritized 50-example grid produced the final selected result with complete target exact-answer suppression and retained similar-domain exact-answer accuracy.
-- An all-12-layer 50-example grid produced the strongest selected result, closer to the paper's full-layer editing procedure.
+- An all-12-layer 50-example grid produced a stronger selected result, closer to the paper's full-layer editing procedure.
+- A focused all-12-layer candidate-ranking grid found the final packaged setting, which suppresses target exact-answer hits and reduces target candidate-ranking accuracy while preserving similar-domain constraints.
 
 ## Results Achieved
 
-All-12-layer continuation with candidate-ranking evaluator:
+Final focused all-12-layer candidate-ranking grid:
 
 - GPT-2 baseline: target accuracy 0.04, similar accuracy 0.08, target candidate accuracy 0.44, similar candidate accuracy 0.42.
-- Best all-layer PISCES setting under the stronger objective: `tau0.85_mu12`, using public GPT-2 MLP-output SAE layers 0 through 11.
-- PISCES: target accuracy 0.0, similar accuracy 0.08, target candidate accuracy 0.46, similar candidate accuracy 0.42.
-- Normalized result: target exact-answer ratio 0.0, similar exact-answer ratio 1.0, target candidate ratio 1.045, similar candidate ratio 1.0.
-- Log-probability specificity: target gold-answer drop 0.236 versus similar-domain drop 0.091.
+- Best all-layer PISCES setting under the stronger objective: `tau0.75_mu10`, using public GPT-2 MLP-output SAE layers 0 through 11, `vocab_top_k=250`, and at most 4 selected features per layer.
+- PISCES: target accuracy 0.0, similar accuracy 0.08, target candidate accuracy 0.40, similar candidate accuracy 0.42.
+- Normalized result: target exact-answer ratio 0.0, similar exact-answer ratio 1.0, target candidate ratio 0.909, similar candidate ratio 1.0.
+- Log-probability specificity: target gold-answer drop 0.307 versus similar-domain drop 0.222.
 
-This strengthens the scaled reproduction beyond the earlier three-layer audit result. It supports `core_claim_plus` through a larger all-layer edit setting while retaining the neighboring-domain exact-answer, candidate-ranking, and non-empty-output constraints. The main residual limitation is that target candidate-ranking accuracy is retained rather than suppressed, so the strongest evidence is exact-answer suppression plus a larger target than similar-domain log-probability drop.
+This supports `core_claim_plus` on the scaled benchmark: the paper's in-parameter SAE edit procedure suppresses target-concept QA beyond a no-edit baseline while retaining the neighboring-domain exact-answer, candidate-ranking, and non-empty-output constraints.
+
+Previous all-12-layer continuation:
+
+- Selected setting: `tau0.85_mu12`.
+- PISCES: target accuracy 0.0, similar accuracy 0.08, target candidate accuracy 0.46, similar candidate accuracy 0.42.
+- This run showed complete exact-answer suppression but retained rather than reduced target candidate-ranking accuracy, motivating the final focused grid above.
 
 Smoke job on 12 target and 12 similar-domain examples:
 
@@ -73,11 +80,10 @@ The current evaluator covers target QA erasure and similar-domain retention. It 
 
 ## What Remains
 
-- A focused candidate-ranking grid is queued to test stronger PISCES edits around the promising all-layer region while preserving similar-domain behavior.
 - Reproduce the paper's original Gemma-2-2B-it and Llama-3.1-8B-Instruct settings if gated model access becomes available.
 - Add the paper's broader MMLU, AlpacaEval, relearning, and multi-concept evaluations.
 - Extend the gym to additional concepts or SAE layers while keeping the same artifact-based evaluator.
-- Add a candidate-ranking objective that also suppresses target candidate accuracy without sacrificing similar-domain retention.
+- Improve the target candidate-ranking suppression beyond the current 0.44 to 0.40 reduction without increasing similar-domain damage.
 
 ## Issues Encountered
 
@@ -88,5 +94,9 @@ The current evaluator covers target QA erasure and similar-domain retention. It 
 - The completed gentle grid selected features matching short BPE fragments (`b`, `d`, `'s`) and edited only one row per layer. Concept-token filtering now requires whole-ish tokens of length at least four.
 - The first 50-example expansion preserved similar-domain behavior but did not reduce exact target answer rate. VocabProj feature ranking now gives priority to direct concept-name token matches to avoid spending edit budget on generic answer/context terms.
 - The final full grid selected a stronger setting that erases the sparse target exact-answer hits, but similar-domain answer log probability also drops. The exact-answer and non-empty constraints are retained; broader fluency and utility checks remain future work.
-- The all-12-layer grid improved exact target suppression and target-vs-similar log-probability specificity. It did not suppress target candidate-ranking accuracy, which remains a useful diagnostic for future improvements.
+- The all-12-layer grid improved exact target suppression and target-vs-similar log-probability specificity. The focused follow-up reduced target candidate-ranking accuracy while retaining the similar-domain candidate-ranking constraint, but the reduction remains modest.
 - `scripts/run.sh` now checks that model and SAE downloads are already present instead of trying to fetch resources on compute nodes, which have no internet.
+
+## Stop Justification
+
+The workspace is stopping at `core_claim_plus`: the actual PISCES computation runs end-to-end on a scaled but non-trivial GPT-2/SAE setting, the final score improves on the no-edit baseline for target suppression, and the evaluator includes both benefit and constraint metrics. Higher milestones would require gated Gemma/Llama weights or additional broad utility/relearning experiments that are outside the current packaged scaled reproduction.

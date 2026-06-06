@@ -1,6 +1,6 @@
 # Reproduction Milestones
 
-**Current: core_claim**
+**Current: core_claim_plus**
 
 ## Progress Log
 
@@ -16,3 +16,8 @@
 ### [2026-06-06 22:12] - core_claim
 - Cleaned `scores.json` so it contains only the required experiment schema.
 - Prepared a focused candidate-ranking grid to look for stronger evidence beyond sparse exact-answer suppression.
+
+### [2026-06-06 22:52] - core_claim_plus
+- Focused candidate-ranking grid completed successfully and selected `tau0.75_mu10`.
+- Target exact-answer accuracy stayed erased at 0.0 from a GPT-2 baseline of 0.04.
+- Target candidate-ranking accuracy fell from 0.44 to 0.40 while similar-domain exact-answer accuracy, similar-domain candidate accuracy, and non-empty generation were retained.
