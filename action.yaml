@@ -1,8 +1,8 @@
 # IMPORTANT: Once you set action to 'submit' or 'done', STOP immediately.
 # Do NOT sleep, poll, or wait for jobs. The system reads this file
 # only after your turn ends. Sleeping blocks the entire pipeline.
-action: done
-gpus: 0
+action: pending
+gpus: 1
 test: false
-milestone: core_claim_plus
-notes: "All-12-layer PISCES grid completed. Selected tau0.85_mu12 reaches target exact-answer ratio 0.0, preserves similar exact/candidate/nonempty constraints at 1.0, and shows larger target than similar logprob drop on the scaled GPT-2 benchmark."
+milestone: core_claim
+notes: ""
