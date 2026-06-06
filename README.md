@@ -190,7 +190,7 @@ The final scoring experiment is `harry_potter_gpt2_scaled_concept_erasure`.
 
 # Reproduction Milestones
 
-**Current: core_claim**
+**Current: method_runs**
 
 ## Stop Justification
-- Completed at milestone `core_claim`.
+- Completed at milestone `method_runs`.
