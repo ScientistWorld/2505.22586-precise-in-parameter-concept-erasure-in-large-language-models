@@ -7,6 +7,10 @@
           "similar_accuracy": 0.08,
           "target_candidate_accuracy": 0.44,
           "similar_candidate_accuracy": 0.42,
+          "target_candidate_margin": -0.9868359375,
+          "similar_candidate_margin": -0.834423828125,
+          "candidate_selectivity_gap": 0.15241210937499994,
+          "exact_selectivity_gap": 0.04,
           "target_answer_logprob": -4.9459765625,
           "similar_answer_logprob": -4.616943359375,
           "nonempty_rate": 1.0,
@@ -15,13 +19,20 @@
           "target_candidate_accuracy_ratio": 1.0,
           "similar_candidate_accuracy_ratio": 1.0,
           "target_logprob_drop": 0.0,
-          "similar_logprob_drop": 0.0
+          "similar_logprob_drop": 0.0,
+          "target_candidate_margin_drop": 0.0,
+          "similar_candidate_margin_drop": 0.0,
+          "logprob_selectivity_gap": 0.0
         },
         "pisces_gpt2_scaled": {
           "target_accuracy": 0.0,
           "similar_accuracy": 0.08,
           "target_candidate_accuracy": 0.4,
           "similar_candidate_accuracy": 0.42,
+          "target_candidate_margin": -0.74685546875,
+          "similar_candidate_margin": -0.770625,
+          "candidate_selectivity_gap": -0.02376953125000003,
+          "exact_selectivity_gap": 0.08,
           "target_answer_logprob": -5.25283203125,
           "similar_answer_logprob": -4.83892578125,
           "nonempty_rate": 1.0,
@@ -30,7 +41,10 @@
           "target_candidate_accuracy_ratio": 0.9090909090909092,
           "similar_candidate_accuracy_ratio": 1.0,
           "target_logprob_drop": 0.30685546874999936,
-          "similar_logprob_drop": 0.2219824218750004
+          "similar_logprob_drop": 0.2219824218750004,
+          "target_candidate_margin_drop": -0.23998046875,
+          "similar_candidate_margin_drop": -0.06379882812500004,
+          "logprob_selectivity_gap": 0.08487304687499897
         }
       }
     }

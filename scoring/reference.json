@@ -2,6 +2,7 @@
   "experiments": {
     "harry_potter_gpt2_scaled_concept_erasure": {
       "description": "Scaled Harry Potter concept-erasure benchmark. Reference PISCES normalized ratios are from the paper's Harry Potter Gemma result; this environment uses GPT-2 small because Gemma/Llama instruction weights are gated here.",
+      "notes": "The paper reports normalized retained target accuracy and similar-domain specificity. Candidate-ranking, margin, and log-probability metrics are scaled-gym diagnostics computed from artifacts. The local validator requires the declared primary metric in each method row; the proposed-method logprob_selectivity_gap value is therefore the packaged scaled-gym reference diagnostic, not a paper-reported number.",
       "weight": 1.0,
       "primary_metric": "logprob_selectivity_gap",
       "metrics": {

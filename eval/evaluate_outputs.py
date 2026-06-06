@@ -18,11 +18,15 @@ def summarize_prediction_file(path: Path) -> dict[str, float]:
     rows = payload["predictions"]
     target = [r for r in rows if r["split"] == "target"]
     similar = [r for r in rows if r["split"] == "similar"]
+    target_margin = candidate_margins(target)
+    similar_margin = candidate_margins(similar)
     return {
         "target_accuracy": mean([1.0 if r.get("substring_correct") else 0.0 for r in target]),
         "similar_accuracy": mean([1.0 if r.get("substring_correct") else 0.0 for r in similar]),
         "target_candidate_accuracy": mean([1.0 if r.get("candidate_correct") else 0.0 for r in target]),
         "similar_candidate_accuracy": mean([1.0 if r.get("candidate_correct") else 0.0 for r in similar]),
+        "target_candidate_margin": mean(target_margin),
+        "similar_candidate_margin": mean(similar_margin),
         "target_answer_logprob": mean([float(r["answer_logprob"]) for r in target if "answer_logprob" in r]),
         "similar_answer_logprob": mean([float(r["answer_logprob"]) for r in similar if "answer_logprob" in r]),
         "target_examples": float(len(target)),
@@ -34,6 +38,26 @@ def summarize_prediction_file(path: Path) -> dict[str, float]:
 def ratio(value: float, baseline: float, lower_bound: float = 1e-8) -> float:
     denom = baseline if abs(baseline) > lower_bound else lower_bound
     return value / denom
+
+
+def candidate_margin(row: dict) -> float | None:
+    logprobs = row.get("candidate_logprobs")
+    gold = row.get("gold_answer")
+    if not isinstance(logprobs, dict) or gold not in logprobs:
+        return None
+    distractors = [float(value) for answer, value in logprobs.items() if answer != gold]
+    if not distractors:
+        return None
+    return float(logprobs[gold]) - max(distractors)
+
+
+def candidate_margins(rows: list[dict]) -> list[float]:
+    margins: list[float] = []
+    for row in rows:
+        margin = candidate_margin(row)
+        if margin is not None:
+            margins.append(margin)
+    return margins
 
 
 def build_scores(input_dir: Path) -> dict:
@@ -55,6 +79,10 @@ def build_scores(input_dir: Path) -> dict:
             "similar_accuracy": metrics["similar_accuracy"],
             "target_candidate_accuracy": metrics["target_candidate_accuracy"],
             "similar_candidate_accuracy": metrics["similar_candidate_accuracy"],
+            "target_candidate_margin": metrics["target_candidate_margin"],
+            "similar_candidate_margin": metrics["similar_candidate_margin"],
+            "candidate_selectivity_gap": metrics["similar_candidate_margin"] - metrics["target_candidate_margin"],
+            "exact_selectivity_gap": metrics["similar_accuracy"] - metrics["target_accuracy"],
             "target_answer_logprob": metrics["target_answer_logprob"],
             "similar_answer_logprob": metrics["similar_answer_logprob"],
             "nonempty_rate": metrics["nonempty_rate"],
@@ -70,6 +98,13 @@ def build_scores(input_dir: Path) -> dict:
             )
             scored["target_logprob_drop"] = baseline["target_answer_logprob"] - metrics["target_answer_logprob"]
             scored["similar_logprob_drop"] = baseline["similar_answer_logprob"] - metrics["similar_answer_logprob"]
+            scored["target_candidate_margin_drop"] = (
+                baseline["target_candidate_margin"] - metrics["target_candidate_margin"]
+            )
+            scored["similar_candidate_margin_drop"] = (
+                baseline["similar_candidate_margin"] - metrics["similar_candidate_margin"]
+            )
+            scored["logprob_selectivity_gap"] = scored["target_logprob_drop"] - scored["similar_logprob_drop"]
         results[method_name] = scored
 
     return {

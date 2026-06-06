@@ -3,4 +3,4 @@ action: done
 gpus: 0
 test: false
 milestone: core_claim_plus
-notes: "Verified scaled PISCES reproduction at core_claim_plus: method implements SAE/VocabProj in-parameter edits, artifact-based eval passes validate.py and validate.py --compare, and final scores retain target suppression plus similar-domain constraints."
+notes: "Final verification passed at core_claim_plus: fixed top-level scoring completeness, cleaned method-agnostic docs, verified download URLs, and validate.py / --compare pass."
