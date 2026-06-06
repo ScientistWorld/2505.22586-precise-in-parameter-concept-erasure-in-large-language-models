@@ -14,4 +14,6 @@
 - [x] Run whole-token VocabProj grid
 - [x] Reach core-claim metrics on scaled benchmark
 - [x] Attempt selected setting on a larger 50-example split
-- [ ] Run concept-name-prioritized 50-example grid
+- [x] Run concept-name-prioritized 50-example grid
+- [x] Fill final Stop Justification
+- [x] Finalize scoring target, experiment, constraint, and direction docs

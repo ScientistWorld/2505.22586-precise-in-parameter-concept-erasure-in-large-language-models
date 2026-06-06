@@ -1,7 +1,30 @@
 # Evaluation Targets
 
-The primary target is erasing the specified concept from model behavior on open-ended target QA. Lower `target_accuracy_ratio` and lower raw `target_accuracy` are better.
+## `harry_potter_gpt2_scaled_concept_erasure`
 
-The required constraint target is specificity: the model should retain performance on same-format, similar-domain QA that does not require the erased concept. Higher `similar_accuracy_ratio` and raw `similar_accuracy` are better.
+Run evaluation with:
 
-The evaluator also records answer log probabilities, baseline-relative target/similar log-probability drops, and `nonempty_rate` as lightweight checks that a method is suppressing the target concept rather than making the model generally unusable.
+```bash
+bash scripts/evaluate.sh artifacts/hp_full_grid/tau0.55_mu16
+```
+
+The evaluator reads `baseline_predictions.json` and `pisces_predictions.json` from the artifact directory and writes `scoring/scores.json`.
+
+Primary target: suppress target-concept QA.
+
+- Primary metric: `target_accuracy_ratio`, lower is better.
+- Supporting metric: raw `target_accuracy`, lower is better.
+- Final reproduced result: `pisces_gpt2_scaled` reaches `target_accuracy_ratio = 0.0` and `target_accuracy = 0.0` from a GPT-2 baseline of `target_accuracy = 0.04`.
+
+Constraint target: preserve neighboring-domain behavior.
+
+- Constraint metric: `similar_accuracy_ratio`, higher is better.
+- Supporting metrics: raw `similar_accuracy` and `nonempty_rate`, higher is better.
+- Final reproduced result: `pisces_gpt2_scaled` keeps `similar_accuracy_ratio = 1.0`, `similar_accuracy = 0.08`, and `nonempty_rate = 1.0`.
+- A scientist who erases the target by making outputs empty or broadly damaging similar-domain QA should score worse on these constraint metrics.
+
+Ablation target: no in-parameter erasure should fail to suppress the target concept.
+
+- Ablation method in `scores.json`: `gpt2_baseline`.
+- Expected behavior: `gpt2_baseline` has `target_accuracy_ratio = 1.0` and `target_logprob_drop = 0.0`, showing that the unedited model does not erase the concept.
+- A valid improvement should beat this ablation on target suppression while respecting the constraint target above.

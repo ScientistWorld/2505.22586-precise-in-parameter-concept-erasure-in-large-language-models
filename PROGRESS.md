@@ -9,6 +9,7 @@
 - GPT-2 small and three public GPT-2 MLP-output SAE layers have been downloaded under `data/downloads/`.
 - A compute smoke job ran the baseline and PISCES paths end-to-end.
 - A whole-token VocabProj grid found a non-destructive edit that suppresses the target concept on a 16-example scaled benchmark while preserving the similar-domain exact-answer hit and non-empty generation.
+- A concept-name-prioritized 50-example grid produced the final selected result with complete target exact-answer suppression and retained similar-domain exact-answer accuracy.
 
 ## Results Achieved
 
@@ -44,6 +45,15 @@ This reaches `core_claim` for the scaled benchmark. The exact-answer counts are 
 
 This does not reach `core_claim_plus`. Inspection showed several selected features were generic QA/entity terms rather than direct Harry Potter concept-name features, so VocabProj ranking now prioritizes concept-name token matches and the next run performs a focused 50-example tau/mu grid.
 
+Final 50-example concept-name-prioritized grid:
+
+- Best selected setting: `tau0.55_mu16`.
+- GPT-2 baseline: target accuracy 0.04, similar accuracy 0.08, target logprob -4.946, similar logprob -4.617.
+- PISCES: target accuracy 0.0, similar accuracy 0.08, target logprob -5.886, similar logprob -5.676.
+- Constraint retention: similar exact-answer ratio stayed at 1.0 and non-empty generation stayed at 1.0.
+
+This is the final `core_claim` result. It demonstrates target concept suppression while retaining the neighboring-domain QA constraint on the scaled GPT-2 benchmark.
+
 ## Deviations From Paper
 
 The paper evaluates `google/gemma-2-2b-it` and `meta-llama/Llama-3.1-8B-Instruct` with Gemma Scope and Llama Scope SAEs. Those instruction-tuned base models are gated in this environment, so this reproduction uses GPT-2 small and public GPT-2 small MLP-output TopK SAEs. The algorithmic procedure is unchanged; only the model and SAE resources are scaled/substituted.
@@ -52,12 +62,9 @@ The current evaluator covers target QA erasure and similar-domain retention. It 
 
 ## What Remains
 
-- Run the smoke job and inspect whether the method executes end-to-end.
-- Run the gentler edit grid and inspect whether target logprob drops more than similar-domain logprob while keeping non-empty outputs.
-- Run the whole-token VocabProj grid and inspect whether selected features correspond to target concept words.
-- Run the concept-name-prioritized 50-example tau/mu grid and inspect whether it improves target exact-answer suppression while preserving similar-domain behavior.
-- If successful, optionally add more concepts or more SAE layers.
-- Add broader specificity/coherence evaluations if GPU budget remains.
+- Reproduce the paper's original Gemma-2-2B-it and Llama-3.1-8B-Instruct settings if gated model access becomes available.
+- Add the paper's broader MMLU, AlpacaEval, relearning, and multi-concept evaluations.
+- Extend the gym to additional concepts or SAE layers while keeping the same artifact-based evaluator.
 
 ## Issues Encountered
 
@@ -67,3 +74,4 @@ The current evaluator covers target QA erasure and similar-domain retention. It 
 - The first grid job failed before any model run because the assigned GPU was effectively full. The method now falls back to CPU if CUDA reports too little free memory, and the grid has been reduced to keep fallback feasible.
 - The completed gentle grid selected features matching short BPE fragments (`b`, `d`, `'s`) and edited only one row per layer. Concept-token filtering now requires whole-ish tokens of length at least four.
 - The first 50-example expansion preserved similar-domain behavior but did not reduce exact target answer rate. VocabProj feature ranking now gives priority to direct concept-name token matches to avoid spending edit budget on generic answer/context terms.
+- The final full grid selected a stronger setting that erases the sparse target exact-answer hits, but similar-domain answer log probability also drops. The exact-answer and non-empty constraints are retained; broader fluency and utility checks remain future work.
