@@ -29,5 +29,3 @@
 
 ## Stop Justification
 - Completed at milestone `core_claim_plus`.
-- The full paper settings use gated Gemma-2-2B-it and Llama-3.1-8B-Instruct weights, so this packaged environment uses GPT-2 small and public GPT-2 SAEs while preserving the PISCES algorithmic procedure.
-- Remaining extensions are broader MMLU, AlpacaEval, relearning, multi-concept, and original-model evaluations.
