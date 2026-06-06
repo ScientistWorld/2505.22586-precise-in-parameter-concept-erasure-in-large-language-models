@@ -3,4 +3,4 @@ action: done
 gpus: 0
 test: false
 milestone: core_claim_plus
-notes: "Validation passed after adding the proposed method's primary logprob_selectivity_gap to reference.json. Deterministic hash train/test split over final artifact artifacts/hp_candidate_grid/tau0.75_mu10; 40 train values and 40 test values, no nulls, method sets match. Train/test logprob_selectivity_gap: 0.0887 vs 0.0811 for PISCES. Exact-answer and nonempty metrics are reported as diagnostics but zero-weighted because the real split exposed sparse/saturated values."
+notes: "Packaging audit passed: download.sh has real public fetches for GPT-2 and SAE artifacts, paths align with method defaults, URLs resolve, and validate.py passes."
