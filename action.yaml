@@ -3,4 +3,4 @@ action: done
 gpus: 0
 test: false
 milestone: core_claim_plus
-notes: "Packaging audit passed: download.sh has real public fetches for GPT-2 and SAE artifacts, paths align with method defaults, URLs resolve, and validate.py passes."
+notes: "Verified scaled PISCES reproduction at core_claim_plus: method implements SAE/VocabProj in-parameter edits, artifact-based eval passes validate.py and validate.py --compare, and final scores retain target suppression plus similar-domain constraints."
