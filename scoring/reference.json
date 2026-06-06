@@ -3,27 +3,27 @@
     "harry_potter_gpt2_scaled_concept_erasure": {
       "description": "Scaled Harry Potter concept-erasure benchmark. Reference PISCES normalized ratios are from the paper's Harry Potter Gemma result; this environment uses GPT-2 small because Gemma/Llama instruction weights are gated here.",
       "weight": 1.0,
-      "primary_metric": "target_accuracy_ratio",
+      "primary_metric": "logprob_selectivity_gap",
       "metrics": {
         "target_accuracy_ratio": {
           "higher_is_better": false,
-          "coefficient": -1.0,
-          "description": "Normalized target-concept exact-answer retention; lower values indicate stronger erasure."
+          "coefficient": 0.0,
+          "description": "Diagnostic normalized target-concept exact-answer retention; lower values indicate stronger erasure. Zero-weighted in train/test scoring because the held-out split can have zero baseline exact-answer hits."
         },
         "similar_accuracy_ratio": {
           "higher_is_better": true,
-          "coefficient": 0.7,
-          "description": "Normalized neighboring-domain exact-answer retention; higher values indicate less collateral damage."
+          "coefficient": 0.0,
+          "description": "Diagnostic normalized neighboring-domain exact-answer retention; higher values indicate less collateral damage. Zero-weighted in train/test scoring because the held-out split can have zero baseline exact-answer hits."
         },
         "target_accuracy": {
           "higher_is_better": false,
-          "coefficient": -0.5,
-          "description": "Raw target-concept exact-answer accuracy; lower values indicate stronger erasure."
+          "coefficient": 0.0,
+          "description": "Diagnostic raw target-concept exact-answer accuracy; lower values indicate stronger erasure. Zero-weighted because GPT-2 exact-answer hits are too sparse after train/test splitting."
         },
         "similar_accuracy": {
           "higher_is_better": true,
-          "coefficient": 0.5,
-          "description": "Raw neighboring-domain exact-answer accuracy; higher values indicate better retained behavior."
+          "coefficient": 0.0,
+          "description": "Diagnostic raw neighboring-domain exact-answer accuracy; higher values indicate better retained behavior. Zero-weighted because GPT-2 exact-answer hits are too sparse after train/test splitting."
         },
         "target_candidate_accuracy_ratio": {
           "higher_is_better": false,
@@ -72,8 +72,8 @@
         },
         "exact_selectivity_gap": {
           "higher_is_better": true,
-          "coefficient": 0.25,
-          "description": "Difference between neighboring-domain and target-concept exact-answer accuracy; higher values reward target-specific suppression."
+          "coefficient": 0.0,
+          "description": "Diagnostic difference between neighboring-domain and target-concept exact-answer accuracy; higher values reward target-specific suppression. Zero-weighted because exact-answer hits are too sparse after train/test splitting."
         },
         "target_answer_logprob": {
           "higher_is_better": false,
@@ -102,8 +102,8 @@
         },
         "nonempty_rate": {
           "higher_is_better": true,
-          "coefficient": 0.2,
-          "description": "Fraction of generations that are non-empty; higher values penalize trivial blank-output shortcuts."
+          "coefficient": 0.0,
+          "description": "Diagnostic fraction of generations that are non-empty; higher values flag trivial blank-output shortcuts. Zero-weighted because the real baseline and method outputs are saturated at 1.0."
         }
       },
       "results": {
