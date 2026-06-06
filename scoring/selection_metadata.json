@@ -1,5 +1,0 @@
-{
-  "best_config": "tau0.75_mu10",
-  "selection_objective": 1.2784272904829534,
-  "grid_dir": "artifacts/hp_candidate_grid"
-}

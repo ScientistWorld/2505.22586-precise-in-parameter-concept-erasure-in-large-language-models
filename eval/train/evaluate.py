@@ -167,7 +167,7 @@ def build_scores(input_dir: Path) -> dict[str, Any]:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Evaluate the visible train slice of PISCES prediction artifacts.")
+    parser = argparse.ArgumentParser(description="Evaluate the visible train slice of prediction artifacts.")
     parser.add_argument("--input-dir", default=str(ROOT / "artifacts" / "harry_potter_gpt2"))
     parser.add_argument("--output", default=str(ROOT / "scoring" / "scores_train.json"))
     args = parser.parse_args()

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 from pathlib import Path
 
 
@@ -60,20 +61,35 @@ def candidate_margins(rows: list[dict]) -> list[float]:
     return margins
 
 
-def build_scores(input_dir: Path) -> dict:
-    files = {
-        path.name.replace("_predictions.json", ""): path
-        for path in sorted(input_dir.glob("*_predictions.json"))
+def method_name_for_file(path: Path) -> str:
+    stem = path.name.removesuffix("_predictions.json")
+    aliases = {
+        "baseline": "gpt2_baseline",
+        "pisces": "pisces_gpt2_scaled",
     }
+    if stem in aliases:
+        return aliases[stem]
+    return re.sub(r"[^A-Za-z0-9_.-]+", "_", stem).strip("_") or "unnamed_method"
+
+
+def prediction_files(input_dir: Path) -> dict[str, Path]:
+    files: dict[str, Path] = {}
+    for path in sorted(input_dir.glob("*_predictions.json")):
+        name = method_name_for_file(path)
+        if name in files:
+            raise ValueError(f"Multiple prediction files resolve to method name {name!r}")
+        files[name] = path
     if not files:
         raise FileNotFoundError(f"No *_predictions.json files found in {input_dir}")
+    return files
 
-    summaries = {name: summarize_prediction_file(path) for name, path in files.items()}
-    baseline = summaries.get("baseline")
+
+def build_scores(input_dir: Path) -> dict:
+    summaries = {name: summarize_prediction_file(path) for name, path in prediction_files(input_dir).items()}
+    baseline = summaries.get("gpt2_baseline")
 
     results = {}
     for name, metrics in summaries.items():
-        method_name = "gpt2_baseline" if name == "baseline" else "pisces_gpt2_scaled"
         scored = {
             "target_accuracy": metrics["target_accuracy"],
             "similar_accuracy": metrics["similar_accuracy"],
@@ -105,7 +121,7 @@ def build_scores(input_dir: Path) -> dict:
                 baseline["similar_candidate_margin"] - metrics["similar_candidate_margin"]
             )
             scored["logprob_selectivity_gap"] = scored["target_logprob_drop"] - scored["similar_logprob_drop"]
-        results[method_name] = scored
+        results[name] = scored
 
     return {
         "experiments": {
@@ -117,7 +133,7 @@ def build_scores(input_dir: Path) -> dict:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Evaluate PISCES prediction artifacts.")
+    parser = argparse.ArgumentParser(description="Evaluate concept-erasure prediction artifacts.")
     parser.add_argument("--input-dir", default=str(ROOT / "artifacts" / "harry_potter_gpt2"))
     parser.add_argument("--output", default=str(ROOT / "scoring" / "scores.json"))
     args = parser.parse_args()

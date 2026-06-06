@@ -6,7 +6,7 @@ Future work must hold the following fixed for directly comparable scores:
 - Concept data: `data/concepts.json`, concept `Harry Potter`.
 - Evaluation split: the first 50 target QA examples and first 50 similar-domain QA examples selected by `--limit 50`.
 - Prediction format: `baseline_predictions.json` and method prediction files with the fields consumed by `eval/evaluate_outputs.py`.
-- Metrics: those written by `scripts/evaluate.sh`, especially `target_accuracy_ratio`, `similar_accuracy_ratio`, and `nonempty_rate`.
+- Metrics: those written by `scripts/evaluate.sh`, especially `logprob_selectivity_gap`, `target_candidate_accuracy_ratio`, `similar_candidate_accuracy_ratio`, and `nonempty_rate`.
 
 Methods may change how they edit or adapt the model. They must not change the question text, gold answers, substring-matching metric, candidate construction, split definitions, prompt format, base checkpoint, or evaluation code when claiming an apples-to-apples improvement.
 
