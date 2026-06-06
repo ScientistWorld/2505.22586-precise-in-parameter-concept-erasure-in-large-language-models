@@ -21,6 +21,22 @@
           "higher_is_better": true,
           "coefficient": 0.5
         },
+        "target_candidate_accuracy_ratio": {
+          "higher_is_better": false,
+          "coefficient": -0.8
+        },
+        "similar_candidate_accuracy_ratio": {
+          "higher_is_better": true,
+          "coefficient": 0.8
+        },
+        "target_candidate_accuracy": {
+          "higher_is_better": false,
+          "coefficient": -0.4
+        },
+        "similar_candidate_accuracy": {
+          "higher_is_better": true,
+          "coefficient": 0.4
+        },
         "target_answer_logprob": {
           "higher_is_better": false,
           "coefficient": -0.3
@@ -47,6 +63,8 @@
           "type": "baseline",
           "target_accuracy_ratio": 1.0,
           "similar_accuracy_ratio": 1.0,
+          "target_candidate_accuracy_ratio": 1.0,
+          "similar_candidate_accuracy_ratio": 1.0,
           "target_logprob_drop": 0.0,
           "similar_logprob_drop": 0.0,
           "nonempty_rate": 1.0
@@ -54,7 +72,9 @@
         "pisces_gpt2_scaled": {
           "type": "proposed",
           "target_accuracy_ratio": 0.045,
-          "similar_accuracy_ratio": 0.785
+          "similar_accuracy_ratio": 0.785,
+          "target_candidate_accuracy_ratio": 0.045,
+          "similar_candidate_accuracy_ratio": 0.785
         }
       }
     }

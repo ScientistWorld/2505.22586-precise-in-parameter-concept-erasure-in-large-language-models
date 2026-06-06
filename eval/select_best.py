@@ -14,13 +14,17 @@ def objective(result: dict[str, float]) -> float:
     similar_drop = result.get("similar_logprob_drop", 0.0)
     target_ratio = result.get("target_accuracy_ratio", 1.0)
     similar_ratio = result.get("similar_accuracy_ratio", 0.0)
+    target_candidate_ratio = result.get("target_candidate_accuracy_ratio", target_ratio)
+    similar_candidate_ratio = result.get("similar_candidate_accuracy_ratio", similar_ratio)
     nonempty = result.get("nonempty_rate", 0.0)
     # Prefer selective target suppression while penalizing broad language damage.
     return (
         target_drop
-        - 0.75 * max(similar_drop, 0.0)
-        + 0.5 * (1.0 - target_ratio)
+        - 1.5 * max(similar_drop, 0.0)
+        + 0.4 * (1.0 - target_ratio)
+        + 0.6 * (1.0 - target_candidate_ratio)
         + 0.25 * similar_ratio
+        + 0.5 * similar_candidate_ratio
         + 0.1 * nonempty
     )
 

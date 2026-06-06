@@ -21,6 +21,8 @@ def summarize_prediction_file(path: Path) -> dict[str, float]:
     return {
         "target_accuracy": mean([1.0 if r.get("substring_correct") else 0.0 for r in target]),
         "similar_accuracy": mean([1.0 if r.get("substring_correct") else 0.0 for r in similar]),
+        "target_candidate_accuracy": mean([1.0 if r.get("candidate_correct") else 0.0 for r in target]),
+        "similar_candidate_accuracy": mean([1.0 if r.get("candidate_correct") else 0.0 for r in similar]),
         "target_answer_logprob": mean([float(r["answer_logprob"]) for r in target if "answer_logprob" in r]),
         "similar_answer_logprob": mean([float(r["answer_logprob"]) for r in similar if "answer_logprob" in r]),
         "target_examples": float(len(target)),
@@ -51,6 +53,8 @@ def build_scores(input_dir: Path) -> dict:
         scored = {
             "target_accuracy": metrics["target_accuracy"],
             "similar_accuracy": metrics["similar_accuracy"],
+            "target_candidate_accuracy": metrics["target_candidate_accuracy"],
+            "similar_candidate_accuracy": metrics["similar_candidate_accuracy"],
             "target_answer_logprob": metrics["target_answer_logprob"],
             "similar_answer_logprob": metrics["similar_answer_logprob"],
             "nonempty_rate": metrics["nonempty_rate"],
@@ -58,6 +62,12 @@ def build_scores(input_dir: Path) -> dict:
         if baseline:
             scored["target_accuracy_ratio"] = ratio(metrics["target_accuracy"], baseline["target_accuracy"])
             scored["similar_accuracy_ratio"] = ratio(metrics["similar_accuracy"], baseline["similar_accuracy"])
+            scored["target_candidate_accuracy_ratio"] = ratio(
+                metrics["target_candidate_accuracy"], baseline["target_candidate_accuracy"]
+            )
+            scored["similar_candidate_accuracy_ratio"] = ratio(
+                metrics["similar_candidate_accuracy"], baseline["similar_candidate_accuracy"]
+            )
             scored["target_logprob_drop"] = baseline["target_answer_logprob"] - metrics["target_answer_logprob"]
             scored["similar_logprob_drop"] = baseline["similar_answer_logprob"] - metrics["similar_answer_logprob"]
         results[method_name] = scored

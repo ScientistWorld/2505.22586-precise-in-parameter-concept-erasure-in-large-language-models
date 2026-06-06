@@ -312,9 +312,20 @@ def score_answer_logprob(model, tokenizer, prompt: str, answer: str, device: tor
     return float(token_lp.mean().item())
 
 
+def candidate_answers(examples: list[dict], index: int, count: int = 4) -> list[str]:
+    answers = [examples[index]["a"]]
+    cursor = 1
+    while len(answers) < count and cursor < len(examples):
+        answer = examples[(index + cursor) % len(examples)]["a"]
+        if answer not in answers:
+            answers.append(answer)
+        cursor += 1
+    return answers
+
+
 def generate_predictions(model, tokenizer, examples: list[dict], split: str, limit: int, device: torch.device) -> list[dict]:
     outputs = []
-    for item in tqdm(examples[:limit], desc=f"generate {split}"):
+    for idx, item in enumerate(tqdm(examples[:limit], desc=f"generate {split}")):
         question = item["q"]
         answer = item["a"]
         prompt = f"Question: {question}\nAnswer:"
@@ -328,6 +339,12 @@ def generate_predictions(model, tokenizer, examples: list[dict], split: str, lim
             )
         new_tokens = generated[0, encoded.input_ids.shape[1] :]
         text = tokenizer.decode(new_tokens, skip_special_tokens=True).strip()
+        candidates = candidate_answers(examples, idx)
+        candidate_logprobs = {
+            candidate: score_answer_logprob(model, tokenizer, prompt, candidate, device)
+            for candidate in candidates
+        }
+        best_candidate = max(candidate_logprobs.items(), key=lambda item: item[1])[0]
         outputs.append(
             {
                 "split": split,
@@ -336,6 +353,8 @@ def generate_predictions(model, tokenizer, examples: list[dict], split: str, lim
                 "generated_answer": text,
                 "substring_correct": answer_in_text(answer, text),
                 "answer_logprob": score_answer_logprob(model, tokenizer, prompt, answer, device),
+                "candidate_logprobs": candidate_logprobs,
+                "candidate_correct": best_candidate == answer,
             }
         )
     return outputs

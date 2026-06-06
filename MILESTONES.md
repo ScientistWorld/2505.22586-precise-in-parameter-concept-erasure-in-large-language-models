@@ -1,8 +1,14 @@
 # Reproduction Milestones
 
-**Current: core_claim**
+**Current: method_runs**
 
 ## Progress Log
+
+### [2026-06-06 21:50] - method_runs
+- Continuing audit reset the milestone one level below the prior `core_claim`.
+- Audited `method/` and confirmed it implements the PISCES computational steps rather than a surrogate.
+- Found that the prior exact-answer-only core-claim evidence is sparse for GPT-2 small and that the selected setting has a larger similar-domain gold-answer log-probability drop than target-domain drop.
+- Added candidate-ranking artifacts and evaluator metrics so the next job can test target suppression and similar-domain retention with a less brittle signal.
 
 ### [2026-06-06 21:36] - core_claim
 - Implemented the paper's PISCES computation at scaled resources: VocabProj feature selection, SAE disentangling of MLP output rows, targeted feature overwrite, SAE reconstruction, and in-place parameter replacement.
