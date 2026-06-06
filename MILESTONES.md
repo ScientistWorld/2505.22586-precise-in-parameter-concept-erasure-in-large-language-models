@@ -44,7 +44,4 @@
 - This is the final packaged result: a scaled GPT-2/SAE reproduction of the paper's core claim that in-parameter concept edits can suppress a target concept while retaining neighboring-domain behavior.
 
 ## Stop Justification
-
-Final milestone is `core_claim`. The reproduction implements the paper's actual PISCES computation at reduced scale: VocabProj feature selection over SAE decoder features, signed SAE-space MLP output-row edits, reconstruction-residual preservation, and artifact-based evaluation. The original Gemma/Llama instruction-tuned model weights used in the paper are gated in this environment, so the packaged gym uses GPT-2 small and public GPT-2 small MLP-output TopK SAEs as a documented resource substitution.
-
-The final scored run supports the minimum claim on 50 Harry Potter target questions and 50 similar-domain control questions: target exact-answer accuracy is erased from 0.04 to 0.0, similar-domain exact-answer accuracy is retained at 0.08, and outputs remain non-empty. I am stopping at `core_claim` rather than `core_claim_plus` because the benchmark is a single scaled concept/model setting and does not reproduce the paper's broader MMLU, AlpacaEval, relearning, or multi-model tables.
+- Completed at milestone `core_claim`.
