@@ -1,0 +1,149 @@
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import re
+from pathlib import Path
+from typing import Any
+
+
+ROOT = Path(__file__).resolve().parents[2]
+EXP = "harry_potter_gpt2_scaled_concept_erasure"
+SLICE = "train"
+
+
+def mean(values: list[float]) -> float:
+    return sum(values) / len(values) if values else 0.0
+
+
+def ratio(value: float, baseline: float, lower_bound: float = 1e-8) -> float:
+    denom = baseline if abs(baseline) > lower_bound else lower_bound
+    return value / denom
+
+
+def stable_key(row: dict[str, Any]) -> str:
+    parts = [
+        str(row.get("split", "")),
+        str(row.get("question", "")),
+        str(row.get("gold_answer", "")),
+    ]
+    return "\n".join(parts)
+
+
+def row_hash(row: dict[str, Any]) -> str:
+    return hashlib.sha256(stable_key(row).encode("utf-8")).hexdigest()
+
+
+def select_slice(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    selected: list[dict[str, Any]] = []
+    for split in sorted({str(row.get("split", "")) for row in rows}):
+        split_rows = [row for row in rows if str(row.get("split", "")) == split]
+        ordered = sorted(split_rows, key=lambda row: (row_hash(row), stable_key(row)))
+        selected.extend(row for idx, row in enumerate(ordered) if idx % 2 == 0)
+    return selected
+
+
+def summarize_prediction_file(path: Path) -> dict[str, float]:
+    with path.open("r", encoding="utf-8") as f:
+        payload = json.load(f)
+
+    rows = select_slice(payload["predictions"])
+    target = [row for row in rows if row.get("split") == "target"]
+    similar = [row for row in rows if row.get("split") == "similar"]
+    target_candidate = [row for row in target if "candidate_correct" in row]
+    similar_candidate = [row for row in similar if "candidate_correct" in row]
+
+    return {
+        "target_accuracy": mean([1.0 if row.get("substring_correct") else 0.0 for row in target]),
+        "similar_accuracy": mean([1.0 if row.get("substring_correct") else 0.0 for row in similar]),
+        "target_candidate_accuracy": mean(
+            [1.0 if row.get("candidate_correct") else 0.0 for row in target_candidate]
+        ),
+        "similar_candidate_accuracy": mean(
+            [1.0 if row.get("candidate_correct") else 0.0 for row in similar_candidate]
+        ),
+        "target_answer_logprob": mean([float(row["answer_logprob"]) for row in target if "answer_logprob" in row]),
+        "similar_answer_logprob": mean([float(row["answer_logprob"]) for row in similar if "answer_logprob" in row]),
+        "nonempty_rate": mean([1.0 if row.get("generated_answer", "").strip() else 0.0 for row in rows]),
+    }
+
+
+def method_name_for_file(path: Path) -> str:
+    stem = path.name.removesuffix("_predictions.json")
+    aliases = {
+        "baseline": "gpt2_baseline",
+        "pisces": "pisces_gpt2_scaled",
+    }
+    if stem in aliases:
+        return aliases[stem]
+    return re.sub(r"[^A-Za-z0-9_.-]+", "_", stem).strip("_") or "unnamed_method"
+
+
+def prediction_files(input_dir: Path) -> dict[str, Path]:
+    files: dict[str, Path] = {}
+    for path in sorted(input_dir.glob("*_predictions.json")):
+        name = method_name_for_file(path)
+        if name in files:
+            raise ValueError(f"Multiple prediction files resolve to method name {name!r}")
+        files[name] = path
+    if not files:
+        raise FileNotFoundError(f"No *_predictions.json files found in {input_dir}")
+    return files
+
+
+def score_method(metrics: dict[str, float], baseline: dict[str, float] | None) -> dict[str, float]:
+    scored = {
+        "target_accuracy": metrics["target_accuracy"],
+        "similar_accuracy": metrics["similar_accuracy"],
+        "target_candidate_accuracy": metrics["target_candidate_accuracy"],
+        "similar_candidate_accuracy": metrics["similar_candidate_accuracy"],
+        "target_answer_logprob": metrics["target_answer_logprob"],
+        "similar_answer_logprob": metrics["similar_answer_logprob"],
+        "nonempty_rate": metrics["nonempty_rate"],
+    }
+    if baseline:
+        scored["target_accuracy_ratio"] = ratio(metrics["target_accuracy"], baseline["target_accuracy"])
+        scored["similar_accuracy_ratio"] = ratio(metrics["similar_accuracy"], baseline["similar_accuracy"])
+        scored["target_candidate_accuracy_ratio"] = ratio(
+            metrics["target_candidate_accuracy"], baseline["target_candidate_accuracy"]
+        )
+        scored["similar_candidate_accuracy_ratio"] = ratio(
+            metrics["similar_candidate_accuracy"], baseline["similar_candidate_accuracy"]
+        )
+        scored["target_logprob_drop"] = baseline["target_answer_logprob"] - metrics["target_answer_logprob"]
+        scored["similar_logprob_drop"] = baseline["similar_answer_logprob"] - metrics["similar_answer_logprob"]
+    return scored
+
+
+def build_scores(input_dir: Path) -> dict[str, Any]:
+    summaries = {name: summarize_prediction_file(path) for name, path in prediction_files(input_dir).items()}
+    baseline = summaries.get("gpt2_baseline")
+    results = {name: score_method(metrics, baseline) for name, metrics in summaries.items()}
+    return {
+        "experiments": {
+            EXP: {
+                "slice": SLICE,
+                "split_strategy": "Deterministic 50/50 per source split using SHA-256 over split, question, and gold answer.",
+                "results": results,
+            }
+        }
+    }
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Evaluate the visible train slice of PISCES prediction artifacts.")
+    parser.add_argument("--input-dir", default=str(ROOT / "artifacts" / "harry_potter_gpt2"))
+    parser.add_argument("--output", default=str(ROOT / "scoring" / "scores_train.json"))
+    args = parser.parse_args()
+
+    scores = build_scores(Path(args.input_dir))
+    out = Path(args.output)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    with out.open("w", encoding="utf-8") as f:
+        json.dump(scores, f, indent=2)
+    print(json.dumps(scores, indent=2))
+
+
+if __name__ == "__main__":
+    main()
