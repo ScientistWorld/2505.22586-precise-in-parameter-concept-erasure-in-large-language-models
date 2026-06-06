@@ -3,4 +3,4 @@ action: done
 gpus: 0
 test: false
 milestone: core_claim_plus
-notes: "Final verification passed at core_claim_plus: fixed top-level scoring completeness, cleaned method-agnostic docs, verified download URLs, and validate.py / --compare pass."
+notes: "Final verification passed at core_claim_plus: PISCES artifacts are scored with benefit and constraint metrics, train/test and compare validation pass, and scoring target docs match the declared primary metric."
