@@ -1,8 +1,8 @@
 # IMPORTANT: Once you set action to 'submit' or 'done', STOP immediately.
 # Do NOT sleep, poll, or wait for jobs. The system reads this file
 # only after your turn ends. Sleeping blocks the entire pipeline.
-action: pending
+action: submit
 gpus: 1
-test: false
+test: true
 milestone: core_claim
-notes: ""
+notes: "Run a focused all-layer PISCES hyperparameter grid on the scaled GPT-2 Harry Potter benchmark, targeting stronger candidate-ranking/log-probability suppression while preserving similar-domain constraints."
