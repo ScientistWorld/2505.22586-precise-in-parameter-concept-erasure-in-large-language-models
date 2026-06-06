@@ -3,6 +3,6 @@
 # only after your turn ends. Sleeping blocks the entire pipeline.
 action: submit
 gpus: 1
-test: true
-milestone: method_runs
-notes: "Audit found exact-answer-only evidence too sparse and selected setting had larger similar-domain than target logprob drop. Submit focused 50-example PISCES grid with added candidate-ranking artifact metrics to re-establish or fix core_claim."
+test: false
+milestone: core_claim
+notes: "Candidate-ranking audit restored core_claim on the three-layer scaled benchmark. Submit a smaller all-12-layer PISCES grid using newly downloaded SAE layers to try to strengthen the result beyond core_claim."

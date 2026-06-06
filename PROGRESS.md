@@ -13,6 +13,16 @@
 
 ## Results Achieved
 
+Audit continuation with candidate-ranking evaluator:
+
+- GPT-2 baseline: target accuracy 0.04, similar accuracy 0.08, target candidate accuracy 0.44, similar candidate accuracy 0.42.
+- Best three-layer PISCES setting under the stronger objective: `tau0.75_mu12`.
+- PISCES: target accuracy 0.02, similar accuracy 0.08, target candidate accuracy 0.42, similar candidate accuracy 0.46.
+- Normalized result: target exact-answer ratio 0.5, similar exact-answer ratio 1.0, target candidate ratio 0.955, similar candidate ratio 1.095.
+- Log-probability specificity improved relative to the prior selected setting: target gold-answer drop 0.104 versus similar-domain drop 0.025.
+
+This restores support for `core_claim` under a more honest metric than exact generation alone, but the effect remains modest. A follow-up job now tests all 12 available GPT-2 MLP SAE layers, closer to the paper's all-layer editing setup.
+
 Smoke job on 12 target and 12 similar-domain examples:
 
 - GPT-2 baseline: target accuracy 0.0833, similar accuracy 0.0833, target gold-answer logprob -4.03, similar logprob -3.07.

@@ -12,15 +12,15 @@ baseline_dir="artifacts/hp_full_grid/baseline_base"
 mkdir -p "$baseline_dir"
 echo "=== Running shared baseline once ==="
 LIMIT="${LIMIT:-50}" \
-  LAYERS="${LAYERS:-4,8,10}" \
+  LAYERS="${LAYERS:-0,1,2,3,4,5,6,7,8,9,10,11}" \
   VOCAB_TOP_K="${VOCAB_TOP_K:-200}" \
   MAX_FEATURES_PER_LAYER="${MAX_FEATURES_PER_LAYER:-3}" \
   MIN_CUDA_FREE_GB="${MIN_CUDA_FREE_GB:-2.0}" \
   OUTPUT_DIR="$baseline_dir" \
   bash scripts/baseline.sh
 
-for tau in 0.55 0.65 0.75; do
-  for mu in 8 12 16; do
+for tau in 0.75 0.85 0.90; do
+  for mu in 8 12; do
     name="tau${tau}_mu${mu}"
     echo "=== Running full ${name} with concept-name-prioritized VocabProj ==="
     out_dir="artifacts/hp_full_grid/${name}"
@@ -29,7 +29,7 @@ for tau in 0.55 0.65 0.75; do
     LIMIT="${LIMIT:-50}" \
       TAU="$tau" \
       MU="$mu" \
-      LAYERS="${LAYERS:-4,8,10}" \
+      LAYERS="${LAYERS:-0,1,2,3,4,5,6,7,8,9,10,11}" \
       VOCAB_TOP_K="${VOCAB_TOP_K:-200}" \
       MAX_FEATURES_PER_LAYER="${MAX_FEATURES_PER_LAYER:-3}" \
       MIN_CUDA_FREE_GB="${MIN_CUDA_FREE_GB:-2.0}" \

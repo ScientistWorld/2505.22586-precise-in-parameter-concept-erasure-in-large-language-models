@@ -1,6 +1,6 @@
 #!/bin/bash
-# Estimated download size: about 750 MB.
-# Disk usage after download: about 750 MB under data/downloads/.
+# Estimated download size: about 1.4 GB.
+# Disk usage after download: about 1.4 GB under data/downloads/.
 set -euo pipefail
 
 cd /home/user
@@ -15,7 +15,7 @@ for file in config.json generation_config.json tokenizer_config.json vocab.json 
 done
 
 SAE_BASE="https://huggingface.co/anhtu77/sae-topk-32-gpt2-small/resolve/main"
-for layer in 4 8 10; do
+for layer in 0 1 2 3 4 5 6 7 8 9 10 11; do
   dir="data/downloads/sae-topk-32-gpt2-small/blocks.${layer}.hook_mlp_out"
   mkdir -p "$dir"
   if [ ! -s "${dir}/cfg.json" ]; then

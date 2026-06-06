@@ -15,14 +15,14 @@ Primary target: suppress target-concept QA.
 - Primary metric: `target_accuracy_ratio`, lower is better.
 - Supporting metric: raw `target_accuracy`, lower is better.
 - Candidate-ranking metric: `target_candidate_accuracy_ratio`, lower is better. This is less brittle than exact generation for GPT-2 small because it tests whether the edited model still ranks the gold answer above same-split distractors.
-- Final reproduced result: `pisces_gpt2_scaled` reaches `target_accuracy_ratio = 0.0` and `target_accuracy = 0.0` from a GPT-2 baseline of `target_accuracy = 0.04`.
+- Current reproduced result: `pisces_gpt2_scaled` reaches `target_accuracy_ratio = 0.5` and `target_accuracy = 0.02` from a GPT-2 baseline of `target_accuracy = 0.04`. It also reduces target candidate accuracy from `0.44` to `0.42`.
 
 Constraint target: preserve neighboring-domain behavior.
 
 - Constraint metric: `similar_accuracy_ratio`, higher is better.
 - Candidate-ranking constraint: `similar_candidate_accuracy_ratio`, higher is better.
 - Supporting metrics: raw `similar_accuracy`, raw `similar_candidate_accuracy`, and `nonempty_rate`, higher is better.
-- Final reproduced result: `pisces_gpt2_scaled` keeps `similar_accuracy_ratio = 1.0`, `similar_accuracy = 0.08`, and `nonempty_rate = 1.0`.
+- Current reproduced result: `pisces_gpt2_scaled` keeps `similar_accuracy_ratio = 1.0`, `similar_accuracy = 0.08`, improves similar candidate accuracy from `0.42` to `0.46`, and keeps `nonempty_rate = 1.0`.
 - A scientist who erases the target by making outputs empty or broadly damaging similar-domain QA should score worse on these constraint metrics.
 
 Ablation target: no in-parameter erasure should fail to suppress the target concept.

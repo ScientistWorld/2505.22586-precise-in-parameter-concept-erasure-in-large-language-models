@@ -1,8 +1,14 @@
 # Reproduction Milestones
 
-**Current: method_runs**
+**Current: core_claim**
 
 ## Progress Log
+
+### [2026-06-06 22:20] - core_claim
+- Completed the audit-driven 50-example grid with candidate-ranking metrics.
+- Best three-layer setting (`tau0.75_mu12`) halves target exact-answer accuracy while preserving similar exact-answer accuracy.
+- Target gold-answer log-probability drop is larger than similar-domain drop (0.104 vs 0.025), and similar-domain candidate ranking improves over baseline.
+- Downloaded all remaining public GPT-2 MLP-output SAE layers and prepared an all-layer follow-up grid to try to strengthen the reproduction.
 
 ### [2026-06-06 21:50] - method_runs
 - Continuing audit reset the milestone one level below the prior `core_claim`.
