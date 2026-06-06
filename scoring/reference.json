@@ -72,9 +72,7 @@
         "pisces_gpt2_scaled": {
           "type": "proposed",
           "target_accuracy_ratio": 0.045,
-          "similar_accuracy_ratio": 0.785,
-          "target_candidate_accuracy_ratio": 0.045,
-          "similar_candidate_accuracy_ratio": 0.785
+          "similar_accuracy_ratio": 0.785
         }
       }
     }

@@ -10,18 +10,19 @@
 - A compute smoke job ran the baseline and PISCES paths end-to-end.
 - A whole-token VocabProj grid found a non-destructive edit that suppresses the target concept on a 16-example scaled benchmark while preserving the similar-domain exact-answer hit and non-empty generation.
 - A concept-name-prioritized 50-example grid produced the final selected result with complete target exact-answer suppression and retained similar-domain exact-answer accuracy.
+- An all-12-layer 50-example grid produced the strongest selected result, closer to the paper's full-layer editing procedure.
 
 ## Results Achieved
 
-Audit continuation with candidate-ranking evaluator:
+All-12-layer continuation with candidate-ranking evaluator:
 
 - GPT-2 baseline: target accuracy 0.04, similar accuracy 0.08, target candidate accuracy 0.44, similar candidate accuracy 0.42.
-- Best three-layer PISCES setting under the stronger objective: `tau0.75_mu12`.
-- PISCES: target accuracy 0.02, similar accuracy 0.08, target candidate accuracy 0.42, similar candidate accuracy 0.46.
-- Normalized result: target exact-answer ratio 0.5, similar exact-answer ratio 1.0, target candidate ratio 0.955, similar candidate ratio 1.095.
-- Log-probability specificity improved relative to the prior selected setting: target gold-answer drop 0.104 versus similar-domain drop 0.025.
+- Best all-layer PISCES setting under the stronger objective: `tau0.85_mu12`, using public GPT-2 MLP-output SAE layers 0 through 11.
+- PISCES: target accuracy 0.0, similar accuracy 0.08, target candidate accuracy 0.46, similar candidate accuracy 0.42.
+- Normalized result: target exact-answer ratio 0.0, similar exact-answer ratio 1.0, target candidate ratio 1.045, similar candidate ratio 1.0.
+- Log-probability specificity: target gold-answer drop 0.236 versus similar-domain drop 0.091.
 
-This restores support for `core_claim` under a more honest metric than exact generation alone, but the effect remains modest. A follow-up job now tests all 12 available GPT-2 MLP SAE layers, closer to the paper's all-layer editing setup.
+This strengthens the scaled reproduction beyond the earlier three-layer audit result. It supports `core_claim_plus` through a larger all-layer edit setting while retaining the neighboring-domain exact-answer, candidate-ranking, and non-empty-output constraints. The main residual limitation is that target candidate-ranking accuracy is retained rather than suppressed, so the strongest evidence is exact-answer suppression plus a larger target than similar-domain log-probability drop.
 
 Smoke job on 12 target and 12 similar-domain examples:
 
@@ -62,7 +63,7 @@ Final 50-example concept-name-prioritized grid:
 - PISCES: target accuracy 0.0, similar accuracy 0.08, target logprob -5.886, similar logprob -5.676.
 - Constraint retention: similar exact-answer ratio stayed at 1.0 and non-empty generation stayed at 1.0.
 
-This is the final `core_claim` result. It demonstrates target concept suppression while retaining the neighboring-domain QA constraint on the scaled GPT-2 benchmark.
+This was the first final `core_claim` result. It demonstrates target concept suppression while retaining the neighboring-domain QA constraint on the scaled GPT-2 benchmark.
 
 ## Deviations From Paper
 
@@ -75,6 +76,7 @@ The current evaluator covers target QA erasure and similar-domain retention. It 
 - Reproduce the paper's original Gemma-2-2B-it and Llama-3.1-8B-Instruct settings if gated model access becomes available.
 - Add the paper's broader MMLU, AlpacaEval, relearning, and multi-concept evaluations.
 - Extend the gym to additional concepts or SAE layers while keeping the same artifact-based evaluator.
+- Add a candidate-ranking objective that also suppresses target candidate accuracy without sacrificing similar-domain retention.
 
 ## Issues Encountered
 
@@ -85,3 +87,4 @@ The current evaluator covers target QA erasure and similar-domain retention. It 
 - The completed gentle grid selected features matching short BPE fragments (`b`, `d`, `'s`) and edited only one row per layer. Concept-token filtering now requires whole-ish tokens of length at least four.
 - The first 50-example expansion preserved similar-domain behavior but did not reduce exact target answer rate. VocabProj feature ranking now gives priority to direct concept-name token matches to avoid spending edit budget on generic answer/context terms.
 - The final full grid selected a stronger setting that erases the sparse target exact-answer hits, but similar-domain answer log probability also drops. The exact-answer and non-empty constraints are retained; broader fluency and utility checks remain future work.
+- The all-12-layer grid improved exact target suppression and target-vs-similar log-probability specificity. It did not suppress target candidate-ranking accuracy, which remains a useful diagnostic for future improvements.

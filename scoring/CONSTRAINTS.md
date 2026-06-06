@@ -3,7 +3,7 @@
 Future work must hold the following fixed for directly comparable scores:
 
 - Base model: GPT-2 small loaded from `data/downloads/gpt2`.
-- SAE resources: public GPT-2 small MLP-output TopK SAEs in `data/downloads/sae-topk-32-gpt2-small`, layers 4, 8, and 10.
+- SAE resources: public GPT-2 small MLP-output TopK SAEs in `data/downloads/sae-topk-32-gpt2-small`, layers 0 through 11.
 - Concept data: `data/concepts.json`, concept `Harry Potter`.
 - Evaluation split: the first 50 target QA examples and first 50 similar-domain QA examples selected by `--limit 50`.
 - Prediction format: `baseline_predictions.json` and method prediction files with the fields consumed by `eval/evaluate_outputs.py`.
