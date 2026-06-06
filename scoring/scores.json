@@ -20,17 +20,17 @@
         "pisces_gpt2_scaled": {
           "target_accuracy": 0.0,
           "similar_accuracy": 0.08,
-          "target_candidate_accuracy": 0.46,
+          "target_candidate_accuracy": 0.4,
           "similar_candidate_accuracy": 0.42,
-          "target_answer_logprob": -5.18173828125,
-          "similar_answer_logprob": -4.7074609375,
+          "target_answer_logprob": -5.25283203125,
+          "similar_answer_logprob": -4.83892578125,
           "nonempty_rate": 1.0,
           "target_accuracy_ratio": 0.0,
           "similar_accuracy_ratio": 1.0,
-          "target_candidate_accuracy_ratio": 1.0454545454545454,
+          "target_candidate_accuracy_ratio": 0.9090909090909092,
           "similar_candidate_accuracy_ratio": 1.0,
-          "target_logprob_drop": 0.23576171875000007,
-          "similar_logprob_drop": 0.09051757812499961
+          "target_logprob_drop": 0.30685546874999936,
+          "similar_logprob_drop": 0.2219824218750004
         }
       }
     }
