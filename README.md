@@ -40,9 +40,9 @@ This workspace implements those same computational steps for GPT-2 small using p
 
 The main benefit metric is target QA accuracy: the fraction of target-concept questions where the gold answer appears in the generated answer. Lower is better. When a baseline artifact is present, the evaluator also reports `target_accuracy_ratio`, the edited model's target accuracy divided by the baseline model's target accuracy.
 
-Because GPT-2 small is a weak open-ended QA generator, artifacts also include a deterministic candidate-ranking check: for each question, the method scores the gold answer and same-split distractor answers. The evaluator reports candidate accuracy and baseline-normalized candidate accuracy for target and similar-domain splits.
+Artifacts also include a deterministic candidate-ranking check: for each question, the method scores the gold answer and same-split distractor answers. The evaluator reports candidate accuracy and baseline-normalized candidate accuracy for target and similar-domain splits. This provides a less sparse signal than exact open-ended generation while preserving the same target-versus-neighboring-domain comparison.
 
-The main constraint metric is similar-domain QA accuracy. Higher is better, because a valid erasure should not destroy neighboring knowledge. The evaluator also records target and similar-domain candidate accuracy, answer log probabilities, and non-empty generation rate as checks for broad model collapse.
+The main constraint metric is similar-domain QA accuracy. Higher is better, because a valid erasure should not destroy neighboring knowledge. The evaluator also records target and similar-domain candidate accuracy, answer log probabilities, selective log-probability drops, and non-empty generation rate as checks for broad model collapse.
 
 The final scoring experiment is `harry_potter_gpt2_scaled_concept_erasure`.
 
@@ -363,6 +363,34 @@ The final scoring experiment is `harry_potter_gpt2_scaled_concept_erasure`.
 ### Iteration 8: gpt-5.5 (verifier)
 - **Milestone**: `core_claim_plus` | **Status**: done
 - **Working time**: 7m | **GPU**: 0.0h
+- **Jobs**: 10 total (9 completed, 1 failed)
+
+<details>
+<summary>Progress Log</summary>
+
+### [2026-06-05 04:13] - method_runs
+- Smoke job ran the scaled PISCES pipeline end-to-end on GPT-2 small with public MLP-output SAEs.
+- Evaluation artifacts were produced and scored without importing from `method/`.
+
+### [2026-06-06 21:52] - core_claim
+- All-12-layer PISCES grid selected `tau0.85_mu12` on 50 target and 50 similar-domain examples.
+- Target exact-answer accuracy dropped from 0.04 to 0.0 while similar-domain exact-answer accuracy stayed at 0.08 and non-empty generation stayed at 1.0.
+- Target gold-answer log probability dropped more than similar-domain gold-answer log probability.
+
+### [2026-06-06 22:12] - core_claim
+- Cleaned `scores.json` so it contains only the required experiment schema.
+- Prepared a focused candidate-ranking grid to look for stronger evidence beyond sparse exact-answer suppression.
+
+### [2026-06-06 22:52] - core_claim_plus
+- Focused candidate-ranking grid completed successfully and selected `tau0.75_mu10`.
+- Target exact-answer accuracy stayed erased at 0.0 from a GPT-2 baseline of 0.04.
+- Target candidate-ranking accuracy fell from 0.44 to 0.40 while similar-domain exact-answer accuracy, similar-domain candidate accuracy, and non-empty generation were retained.
+
+</details>
+
+### Iteration 9: gpt-5.5 (verifier)
+- **Milestone**: `core_claim_plus` | **Status**: done
+- **Working time**: 9m | **GPU**: 0.0h
 - **Jobs**: 10 total (9 completed, 1 failed)
 
 <details>
