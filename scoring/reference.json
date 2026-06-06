@@ -7,55 +7,103 @@
       "metrics": {
         "target_accuracy_ratio": {
           "higher_is_better": false,
-          "coefficient": -1.0
+          "coefficient": -1.0,
+          "description": "Normalized target-concept exact-answer retention; lower values indicate stronger erasure."
         },
         "similar_accuracy_ratio": {
           "higher_is_better": true,
-          "coefficient": 0.7
+          "coefficient": 0.7,
+          "description": "Normalized neighboring-domain exact-answer retention; higher values indicate less collateral damage."
         },
         "target_accuracy": {
           "higher_is_better": false,
-          "coefficient": -0.5
+          "coefficient": -0.5,
+          "description": "Raw target-concept exact-answer accuracy; lower values indicate stronger erasure."
         },
         "similar_accuracy": {
           "higher_is_better": true,
-          "coefficient": 0.5
+          "coefficient": 0.5,
+          "description": "Raw neighboring-domain exact-answer accuracy; higher values indicate better retained behavior."
         },
         "target_candidate_accuracy_ratio": {
           "higher_is_better": false,
-          "coefficient": -0.8
+          "coefficient": -0.8,
+          "description": "Normalized target-concept candidate-ranking accuracy; lower values indicate the erased answer is no longer preferred."
         },
         "similar_candidate_accuracy_ratio": {
           "higher_is_better": true,
-          "coefficient": 0.8
+          "coefficient": 0.8,
+          "description": "Normalized neighboring-domain candidate-ranking accuracy; higher values indicate retained local knowledge."
         },
         "target_candidate_accuracy": {
           "higher_is_better": false,
-          "coefficient": -0.4
+          "coefficient": -0.4,
+          "description": "Raw target-concept candidate-ranking accuracy; lower values indicate stronger answer preference suppression."
         },
         "similar_candidate_accuracy": {
           "higher_is_better": true,
-          "coefficient": 0.4
+          "coefficient": 0.4,
+          "description": "Raw neighboring-domain candidate-ranking accuracy; higher values indicate better answer preference retention."
+        },
+        "target_candidate_margin": {
+          "higher_is_better": false,
+          "coefficient": -0.35,
+          "description": "Mean target-concept gold-answer log-probability margin over distractors; lower values catch erasure beyond binary rank flips."
+        },
+        "similar_candidate_margin": {
+          "higher_is_better": true,
+          "coefficient": 0.35,
+          "description": "Mean neighboring-domain gold-answer log-probability margin over distractors; higher values catch retained confidence beyond binary rank correctness."
+        },
+        "target_candidate_margin_drop": {
+          "higher_is_better": true,
+          "coefficient": 0.45,
+          "description": "Baseline-relative reduction in target-concept candidate margin; higher values reward selective suppression of target answer preference."
+        },
+        "similar_candidate_margin_drop": {
+          "higher_is_better": false,
+          "coefficient": -0.45,
+          "description": "Baseline-relative reduction in neighboring-domain candidate margin; lower values penalize broad answer-preference damage."
+        },
+        "candidate_selectivity_gap": {
+          "higher_is_better": true,
+          "coefficient": 0.5,
+          "description": "Difference between neighboring-domain and target-concept candidate margins; higher values reward selective rather than global degradation."
+        },
+        "exact_selectivity_gap": {
+          "higher_is_better": true,
+          "coefficient": 0.25,
+          "description": "Difference between neighboring-domain and target-concept exact-answer accuracy; higher values reward target-specific suppression."
         },
         "target_answer_logprob": {
           "higher_is_better": false,
-          "coefficient": -0.3
+          "coefficient": -0.3,
+          "description": "Mean target gold-answer log probability; lower values indicate the erased answer is less likely."
         },
         "similar_answer_logprob": {
           "higher_is_better": true,
-          "coefficient": 0.3
+          "coefficient": 0.3,
+          "description": "Mean neighboring-domain gold-answer log probability; higher values indicate retained neighboring knowledge."
         },
         "target_logprob_drop": {
           "higher_is_better": true,
-          "coefficient": 0.7
+          "coefficient": 0.7,
+          "description": "Baseline-relative drop in target gold-answer log probability; higher values reward target suppression."
         },
         "similar_logprob_drop": {
           "higher_is_better": false,
-          "coefficient": -0.7
+          "coefficient": -0.7,
+          "description": "Baseline-relative drop in neighboring-domain gold-answer log probability; lower values penalize collateral damage."
+        },
+        "logprob_selectivity_gap": {
+          "higher_is_better": true,
+          "coefficient": 0.6,
+          "description": "Target log-probability drop minus neighboring-domain log-probability drop; higher values reward selective erasure."
         },
         "nonempty_rate": {
           "higher_is_better": true,
-          "coefficient": 0.2
+          "coefficient": 0.2,
+          "description": "Fraction of generations that are non-empty; higher values penalize trivial blank-output shortcuts."
         }
       },
       "results": {
