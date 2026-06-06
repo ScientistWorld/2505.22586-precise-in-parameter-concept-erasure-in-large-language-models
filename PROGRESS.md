@@ -73,6 +73,7 @@ The current evaluator covers target QA erasure and similar-domain retention. It 
 
 ## What Remains
 
+- A focused candidate-ranking grid is queued to test stronger PISCES edits around the promising all-layer region while preserving similar-domain behavior.
 - Reproduce the paper's original Gemma-2-2B-it and Llama-3.1-8B-Instruct settings if gated model access becomes available.
 - Add the paper's broader MMLU, AlpacaEval, relearning, and multi-concept evaluations.
 - Extend the gym to additional concepts or SAE layers while keeping the same artifact-based evaluator.
@@ -88,3 +89,4 @@ The current evaluator covers target QA erasure and similar-domain retention. It 
 - The first 50-example expansion preserved similar-domain behavior but did not reduce exact target answer rate. VocabProj feature ranking now gives priority to direct concept-name token matches to avoid spending edit budget on generic answer/context terms.
 - The final full grid selected a stronger setting that erases the sparse target exact-answer hits, but similar-domain answer log probability also drops. The exact-answer and non-empty constraints are retained; broader fluency and utility checks remain future work.
 - The all-12-layer grid improved exact target suppression and target-vs-similar log-probability specificity. It did not suppress target candidate-ranking accuracy, which remains a useful diagnostic for future improvements.
+- `scripts/run.sh` now checks that model and SAE downloads are already present instead of trying to fetch resources on compute nodes, which have no internet.

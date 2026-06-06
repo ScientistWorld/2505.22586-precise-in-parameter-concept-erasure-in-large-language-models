@@ -34,7 +34,5 @@
         }
       }
     }
-  },
-  "_best_config": "tau0.85_mu12",
-  "_selection_objective": 1.3227126242897735
+  }
 }

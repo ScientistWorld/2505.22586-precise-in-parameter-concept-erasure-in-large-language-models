@@ -16,5 +16,6 @@
 - [x] Attempt selected setting on a larger 50-example split
 - [x] Run concept-name-prioritized 50-example grid
 - [x] Run all-12-layer 50-example grid and select final configuration
-- [x] Fill final Stop Justification
+- [ ] Run focused candidate-ranking grid
+- [ ] Fill final Stop Justification
 - [x] Finalize scoring target, experiment, constraint, and direction docs

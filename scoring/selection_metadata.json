@@ -1,0 +1,5 @@
+{
+  "best_config": "tau0.85_mu12",
+  "selection_objective": 1.3227126242897735,
+  "grid_dir": "artifacts/hp_full_grid"
+}

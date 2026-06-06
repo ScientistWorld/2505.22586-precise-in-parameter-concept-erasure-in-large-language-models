@@ -52,14 +52,21 @@ def main() -> None:
 
     if best_payload is None:
         raise FileNotFoundError(f"No scored grid results found under {args.grid_dir}")
-    best_payload["_best_config"] = best_config
-    best_payload["_selection_objective"] = best_score
+    metadata_path = Path(args.output).with_name("selection_metadata.json")
+    metadata = {
+        "best_config": best_config,
+        "selection_objective": best_score,
+        "grid_dir": str(Path(args.grid_dir)),
+    }
 
     out = Path(args.output)
     out.parent.mkdir(parents=True, exist_ok=True)
     with out.open("w", encoding="utf-8") as f:
         json.dump(best_payload, f, indent=2)
+    with metadata_path.open("w", encoding="utf-8") as f:
+        json.dump(metadata, f, indent=2)
     print(f"Selected {best_config} with objective {best_score:.4f}")
+    print(f"Wrote selection metadata to {metadata_path}")
     print(json.dumps(best_payload, indent=2))
 
 
