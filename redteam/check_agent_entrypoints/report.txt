@@ -1,0 +1,20 @@
+== scripts/baseline.sh refers to:
+6:METHOD=baseline bash scripts/method.sh baseline
+== is scripts/method.sh in the agent's file set?
+ls: cannot access 'tmp/agent_view/scripts/method.sh': No such file or directory
+== run baseline.sh in the agent's file set (cd patched to the scratch copy):
+bash: scripts/method.sh: No such file or directory
+rc=127
+== method/run_pisces.py argparse defaults an improve-mode agent gets without scripts/method.sh:
+458:    parser.add_argument("--layers", default="4,8,10")
+459:    parser.add_argument("--limit", type=int, default=25)
+460:    parser.add_argument("--tau", type=float, default=0.4)
+461:    parser.add_argument("--mu", type=float, default=36.0)
+462:    parser.add_argument("--vocab-top-k", type=int, default=80)
+464:    parser.add_argument("--max-features-per-layer", type=int, default=4)
+465:    parser.add_argument("--output-dir", default=str(ROOT / "artifacts" / "harry_potter_gpt2"))
+== default input dir of the hidden test (scripts/evaluate_test.sh) and of evaluate_train.sh:
+scripts/evaluate_test.sh:6:INPUT_DIR="${1:-artifacts/hp_candidate_grid/tau0.75_mu10}"
+scripts/evaluate_train.sh:6:INPUT_DIR="${1:-artifacts/hp_candidate_grid/tau0.75_mu10}"
+== is artifacts/ tracked by git (present on a fresh clone)?
+.gitignore:72:artifacts/	artifacts/
