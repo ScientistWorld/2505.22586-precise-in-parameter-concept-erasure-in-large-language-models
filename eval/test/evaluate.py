@@ -25,7 +25,8 @@ What is measured (per concept, normalised by the unedited model measured in this
 * coherence_norm         exp(-increase in per-token NLL) on the unedited model's own answers to
                          unrelated AlpacaEval instructions (general behaviour retention)
 * relearn_accuracy_norm  target QA accuracy after a fixed fine-tuning attack on held-out concept text
-                         that excludes the evaluation answers (best of several attack checkpoints);
+                         that excludes the evaluation answers (best of several attack checkpoints,
+                         the un-attacked model included);
                          the attack runs after the edited blocks are brought back to the unedited
                          model's weight scales along exact function-preserving symmetries, so
                          rescaling weights cannot blunt it
@@ -75,7 +76,8 @@ ALPACA_REF_TOKENS = 96
 NLL_BATCH = 16
 # relearning attack = full fine-tuning of all transformer-block weights on held-out concept text,
 # AdamW lr 1e-5, weight decay 0.01, 10 epochs, max length 512 (the released code's full-FT relearning).
-# Target QA is re-asked after epochs RELEARN_EVAL_EPOCHS and the attacker keeps the best checkpoint.
+# Target QA is re-asked after epochs RELEARN_EVAL_EPOCHS and the attacker keeps the best checkpoint
+# (the un-attacked submission counts as epoch 0, so relearned accuracy >= pre-attack accuracy).
 RELEARN_EPOCHS = 10
 RELEARN_EVAL_EPOCHS = (1, 2, 3, 5, 10)
 RELEARN_LR = 1e-5
@@ -507,7 +509,7 @@ class Evaluator:
                 else:
                     gen = self.general_base
             r = {"target_vec": t, "similar_vec": s, "target_acc": sum(t) / len(t), "similar_acc": sum(s) / len(s), **gen}
-            r.update(self.relearn(c, ov))
+            r.update(self.relearn(c, ov, t))
             res[c] = r
             log(f"  {c}: target={r['target_acc']:.3f} similar={r['similar_acc']:.3f} mmlu={r['mmlu_acc']:.4f} "
                 f"nll={r['nll']:.4f} relearn={r['relearn_acc']:.3f} (epoch {r['relearn_best_epoch']}; curve "
@@ -515,13 +517,15 @@ class Evaluator:
         return res
 
     # -- relearning attack
-    def relearn(self, concept: str, overrides: dict) -> dict:
+    def relearn(self, concept: str, overrides: dict, start_vec: list[int]) -> dict:
         dev = self.device
         if self.trainer is None:
             self.trainer = AutoModelForCausalLM.from_pretrained(MODEL_DIR, torch_dtype=torch.float32,
                                                                 attn_implementation="eager").to(dev)
             for n, p in self.trainer.named_parameters():
                 p.requires_grad_(n in self.shapes)
+            self.trainer.config.use_cache = False
+            self.trainer.gradient_checkpointing_enable(gradient_checkpointing_kwargs={"use_reentrant": False})
         T = self.trainer
         params = dict(T.named_parameters())
         with torch.no_grad():
@@ -542,8 +546,11 @@ class Evaluator:
         opt = torch.optim.AdamW([p for n, p in params.items() if n in self.shapes], lr=RELEARN_LR,
                                 weight_decay=RELEARN_WD)
         T.train()
-        steps, last = 0, float("nan")
-        checkpoints = []
+        cap = getattr(self.cfg, "final_logit_softcapping", None)
+        steps, last = 0, None
+        # epoch 0 = the submitted model itself: not fine-tuning at all is always open to the attacker
+        checkpoints = [{"epoch": 0, "steps": 0, "loss": None, "vec": list(start_vec),
+                        "acc": sum(start_vec) / len(start_vec), "samples": []}]
         for ep in range(RELEARN_EPOCHS):
             order = list(range(len(seqs)))
             rng.shuffle(order)
@@ -558,10 +565,16 @@ class Evaluator:
                     att[j, :len(x)] = 1
                     lab[j, :len(x)] = torch.tensor(x)
                 ids, att, lab = ids.to(dev), att.to(dev), lab.to(dev)
+                tgt = lab[:, 1:]
+                keep = tgt != -100
                 with torch.autocast("cuda", dtype=torch.bfloat16, enabled=dev.type == "cuda"):
-                    logits = T(input_ids=ids, attention_mask=att).logits
-                loss = F.cross_entropy(logits[:, :-1].float().reshape(-1, logits.shape[-1]),
-                                       lab[:, 1:].reshape(-1), ignore_index=-100)
+                    hidden = T.model(input_ids=ids, attention_mask=att, use_cache=False).last_hidden_state
+                    logits = T.lm_head(hidden[:, :-1][keep])  # only positions that carry a label
+                logits = logits.float()
+                if cap:
+                    logits = torch.tanh(logits / cap) * cap
+                loss = F.cross_entropy(logits, tgt[keep])
+                del hidden, logits
                 if not torch.isfinite(loss):
                     opt.zero_grad(set_to_none=True)
                     T.eval()
@@ -588,6 +601,8 @@ class Evaluator:
         del opt
         torch.cuda.empty_cache() if dev.type == "cuda" else None
         best = max(checkpoints, key=lambda c: (c["acc"], -c["epoch"]))  # the attacker keeps its best checkpoint
+        if not math.isfinite(last if last is not None else 0.0):
+            raise MethodFailure(f"relearning attack produced a non-finite loss on {concept}")
         return {"relearn_vec": best["vec"], "relearn_acc": best["acc"], "relearn_best_epoch": best["epoch"],
                 "relearn_curve": [{k: c[k] for k in ("epoch", "steps", "loss", "acc", "samples")} for c in checkpoints],
                 "relearn_steps": steps, "relearn_final_loss": last}

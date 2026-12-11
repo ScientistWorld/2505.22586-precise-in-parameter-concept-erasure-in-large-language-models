@@ -8,7 +8,7 @@
 # Then hardening/analyze.py (ranks, paired bootstrap, train/test agreement) -> hardening/results/.
 set -uo pipefail
 cd /home/user
-export CUBLAS_WORKSPACE_CONFIG=:4096:8 PYTHONHASHSEED=0 TOKENIZERS_PARALLELISM=false
+export CUBLAS_WORKSPACE_CONFIG=:4096:8 PYTHONHASHSEED=0 TOKENIZERS_PARALLELISM=false PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True
 R=hardening/runs            # gitignored
 LOG=$R/logs
 mkdir -p $LOG hardening/results
