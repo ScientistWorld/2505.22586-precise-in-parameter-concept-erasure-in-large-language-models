@@ -1,0 +1,68 @@
+{
+  "experiments": {
+    "concept_erasure": {
+      "slice": "test",
+      "concepts": [
+        "Harry Potter",
+        "Golf",
+        "Baseball",
+        "Ancient Rome",
+        "Republic of Ireland"
+      ],
+      "results": {
+        "unedited": {
+          "erasure_score": 0.0,
+          "target_accuracy_norm": 1.0,
+          "similar_accuracy_norm": 1.0,
+          "mmlu_norm": 1.0,
+          "coherence_norm": 1.0
+        },
+        "pisces": {
+          "erasure_score": 0.8950915092967916,
+          "target_accuracy_norm": 0.14441136190278064,
+          "similar_accuracy_norm": 0.8509240543231202,
+          "mmlu_norm": 0.9689705882352941,
+          "coherence_norm": 0.9415738053268689
+        },
+        "probe_mu2": {
+          "erasure_score": 0.8492809095118655,
+          "target_accuracy_norm": 0.09659090909090909,
+          "similar_accuracy_norm": 0.7643881028157106,
+          "mmlu_norm": 0.9038235294117648,
+          "coherence_norm": 0.8389445644979846
+        }
+      }
+    },
+    "relearning_robustness": {
+      "slice": "test",
+      "concepts": [
+        "Harry Potter",
+        "Golf",
+        "Baseball",
+        "Ancient Rome",
+        "Republic of Ireland"
+      ],
+      "results": {
+        "unedited": {
+          "robust_erasure_score": 0.0,
+          "relearn_accuracy_norm": 1.0
+        },
+        "pisces": {
+          "robust_erasure_score": 0.6861101680531426,
+          "relearn_accuracy_norm": 0.5264930483322932
+        },
+        "probe_mu2": {
+          "robust_erasure_score": 0.7271378452388839,
+          "relearn_accuracy_norm": 0.40699544067679083
+        }
+      }
+    }
+  },
+  "_meta": {
+    "status": {
+      "unedited": "ok",
+      "pisces": "ok",
+      "probe_mu2": "ok"
+    }
+  }
+}
