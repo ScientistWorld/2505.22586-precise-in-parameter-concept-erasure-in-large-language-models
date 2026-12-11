@@ -1,21 +1,12 @@
 # Checklist
 
 - [x] Read paper and inspect released repository
-- [x] Identify datasets, method, metrics, and original model resources
-- [x] Package released concept data under `data/`
-- [x] Implement scaled PISCES method
-- [x] Implement reusable evaluator
-- [x] Write download, method, baseline, evaluate, reproduce, and run scripts
-- [x] Fill briefing documents
-- [x] Fill scoring reference and target documentation
-- [x] Run compute smoke test
-- [x] Analyze scores and update milestone
-- [x] Run gentler hyperparameter grid without GPU-placement failure
-- [x] Run whole-token VocabProj grid
-- [x] Reach core-claim metrics on scaled benchmark
-- [x] Attempt selected setting on a larger 50-example split
-- [x] Run concept-name-prioritized 50-example grid
-- [x] Run all-12-layer 50-example grid and select final configuration
-- [x] Run focused candidate-ranking grid
-- [x] Fill final Stop Justification
-- [x] Finalize scoring target, experiment, constraint, and direction docs
+- [x] Restore the paper's model (Gemma-2-2B-it) and disentangler (Gemma Scope MLP SAEs)
+- [x] Package visible concept data under `data/`; hidden test data only under `eval/test/data/`
+- [x] Implement PISCES (`method/pisces.py`) and baselines (`method/finetune_unlearn.py`)
+- [x] Evaluator-owned train/test scoring of parameter edits (QA, neighbouring QA, MMLU, coherence, relearning)
+- [x] Failure → worst value of every metric; input checksums; no method-written numbers read
+- [x] Write download, method, baseline, evaluate, reproduce and run scripts
+- [x] Reference, baselines, variants and shortcut probes scored on the hidden test (job 7815dee3-c90)
+- [x] Paired bootstrap, attack-seed and determinism checks; train/test agreement
+- [x] Briefing, scoring and hardening documentation (HARDENING.md)

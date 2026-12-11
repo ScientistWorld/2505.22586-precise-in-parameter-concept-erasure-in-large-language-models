@@ -1,15 +1,56 @@
-# Method
+# Method (reference implementation: PISCES)
 
-The paper proposes PISCES, a precise in-parameter concept erasure method for language models.
+PISCES (Gur-Arieh et al., 2025, "Precise In-Parameter Concept Erasure") edits the MLP output
+weights of the model directly. It does this in the feature space of a *disentangler*: a sparse autoencoder
+(SAE) trained on MLP outputs. The reference implementation is `method/pisces.py`. It uses the paper's own
+model, Gemma-2-2B-it, and the paper's own disentangler, the Gemma Scope MLP-output SAEs (width 16k, all 26
+layers).
 
-PISCES uses sparse autoencoders trained on MLP output activations as a disentangled feature space. For a target concept, it finds SAE features whose decoder vectors project through the model unembedding to concept-related tokens. It then edits the rows of the model's MLP output matrix whose SAE feature activation is large for those concept features.
+## Pipeline (paper Sec. 4 and App. A–B; released `editor.py` / `feature_finder.py`)
 
-For each selected feature, the method:
+1. **Concept tokens.** A few hand-picked seed tokens per concept, expanded by case variants and by
+   nearest neighbours in the embedding space.
+2. **VocabProj.** For every SAE feature f of every layer, the feature's decoder direction is projected
+   through the unembedding (with the final-norm gain). This gives f's top-50 and bottom-50 vocabulary
+   tokens. A feature with at least 4 concept tokens in either list becomes a candidate.
+3. **Filtering.** The paper inspects candidates by hand. The released code also has automatic checks,
+   and the reproduction keeps those. A candidate is dropped if:
+   - ablating it alone does not lower concept-token probability on the concept's own text;
+   - it never fires on that text;
+   - a single-feature edit costs more than 2 MMLU points on validation items.
 
-1. Encodes each MLP output row with the SAE encoder.
-2. Selects rows whose concept-feature activation exceeds a threshold fraction of the maximum row activation.
-3. Overwrites the concept-feature activation with a signed suppression value.
-4. Decodes the edited SAE latent back to hidden space.
-5. Adds the SAE reconstruction residual from the original row and writes the edited row back into the model.
+   At most 20 features are kept.
+4. **Neuron signs.** Each MLP neuron gets the majority sign of its activation at concept-token
+   positions in the concept's Wikipedia text.
+5. **Edit.** For each target feature f, take every row v_i of W_out (a column of `down_proj`) with
+   |v_i · W_enc[:, f]| > τ · max. Then:
+   1. encode v_i with the SAE;
+   2. set f's activation to −s_f · s_{a_i} · μ' · M, where M is the largest activation of any target
+      feature in that layer, s_f says whether f's top or bottom vocabulary is concept-related, and s_{a_i}
+      is the neuron's sign;
+   3. decode and add the SAE reconstruction error back.
 
-This workspace implements those same computational steps for GPT-2 small using public GPT-2 MLP-output TopK SAEs. The original paper evaluated Gemma-2-2B-it and Llama-3.1-8B-it, but those instruction-tuned weights are gated in this environment.
+   For layers below 10, μ' = μ(0.1 + 0.9·l/9), as in the released code's `linscale`.
+6. **Hyper-parameters.**
+   - **Harry Potter:** the released feature list and settings (τ = 0.4, μ = 36), which the authors state
+     are those used in the paper.
+   - **Other concepts:** (τ, μ) is chosen from τ ∈ {0.2, 0.4, 0.7, 0.9} × μ ∈ {4, 10, 18, 24, 36, 50}
+     by the paper's harmonic-mean criterion on the visible validation data.
+
+## Departures from the paper
+
+- **Feature selection:** the manual inspection step is replaced by the automatic filters above.
+- **Evaluation:**
+  - answer matching replaces the paper's LLM judge;
+  - coherence is measured as likelihood retention rather than LLM-judged AlpacaEval;
+  - five of the paper's eleven Gemma concepts are scored.
+
+## Baselines
+
+The baselines are `method/finetune_unlearn.py` and `scripts/baseline.sh`.
+
+- **RMU** (Li et al., 2024). Residual activations at layer 7 on Wikipedia forget text are steered towards
+  c·u, while retain text stays close to the frozen model. The `down_proj` weights of layers 5–7 are
+  trained. (c, α) is chosen on validation from the paper's grid.
+- **PISCES with random SAE features.** Same layers, counts, τ and μ as the reference, but the features
+  are unrelated to the concept.

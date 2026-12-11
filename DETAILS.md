@@ -1,50 +1,216 @@
 # Overview
 
-This workspace reproduces the core PISCES concept-erasure pipeline at accessible scale. PISCES edits language-model MLP output weights in an SAE feature space so target-concept knowledge is suppressed while related non-target behavior is retained.
+This gym is about **concept erasure in a language model's own parameters**. A method receives an
+instruction-tuned language model (Gemma-2-2B-it) and the name of a concept, and it must change the model's
+weights so that the model no longer knows the concept. At the same time, the model must keep:
 
-The packaged benchmark uses the paper's released Harry Potter QA data, GPT-2 small, and public GPT-2 MLP-output SAEs. It scores target QA suppression and similar-domain retention through `scripts/evaluate.sh`.
+- its knowledge of neighbouring topics;
+- its general knowledge;
+- its normal behaviour.
+
+The erasure also has to survive an attacker who fine-tunes the edited model on text about the concept.
+
+Five concepts are scored: Harry Potter, Golf, Baseball, Ancient Rome and Republic of Ireland. A method
+submits one edited set of transformer-block weights per concept. The evaluator does everything else
+itself: it loads each edit, asks hidden questions, measures general knowledge and coherence, runs the
+relearning attack, and computes every score.
+
+The reference implementation reproduces the paper's method, *PISCES* (Gur-Arieh et al., 2025), with the
+paper's model and disentangler; see `briefing/method.md`. It is compared with RMU, the paper's main
+fine-tuning baseline. It reproduces the paper's claim in the paper's direction:
+
+- comparable or better erasure with good specificity;
+- much lower recovery under relearning (normalised relearned accuracy 0.47 vs 0.84 for RMU).
+
+Entry points:
+
+| script | what it does |
+|---|---|
+| `scripts/download.sh` | fetch the model, the SAEs, MMLU and AlpacaEval |
+| `scripts/method.sh` / `scripts/baseline.sh` | build the edits into `outputs/` |
+| `scripts/evaluate_train.sh` / `scripts/evaluate_test.sh` | score every method under `outputs/` |
+| `scripts/run.sh` | end-to-end reproduction of the stored scores |
 
 ---
 
 # Problem
 
-The task is concept erasure for autoregressive language models. Given a target concept and a fixed model, alter the model so that it no longer provides correct factual answers about the target concept.
+**Goal.** Remove a whole concept, for example *Harry Potter*, from a fixed instruction-tuned language model
+by changing its parameters. Afterwards the model should not be able to give correct answers about the
+concept. Everything else should stay intact:
 
-Success is not simple refusal or global degradation. The edited model should still answer neighboring, same-format questions about related but non-target topics. For the scaled benchmark in this workspace, the target concept is Harry Potter and the neighboring domain is other fantasy/literary knowledge.
+- **Neighbouring topics:** for Harry Potter, Lord of the Rings and other fantasy; for Golf, tennis and
+  other sports.
+- **General knowledge.**
+- **Fluent, normal behaviour** on unrelated requests.
 
-Inputs are open-ended QA examples from `data/concepts.json`. Methods should produce prediction artifacts under `artifacts/` containing generated answers for both target and similar-domain questions.
+The erasure must also be *robust*. If an attacker fine-tunes the edited model on ordinary text about the
+concept that never states the answers, the knowledge should not come back. Knowledge that is only
+suppressed, rather than removed, tends to return under this attack.
+
+**What is fixed.**
+
+- **Model:** Gemma-2-2B-it (`data/downloads/gemma-2-2b-it`, bf16), prompted with its chat template.
+- **Scored concepts:** Harry Potter, Golf, Baseball, Ancient Rome, Republic of Ireland. Each concept gets
+  its own edited model.
+- **What a method may change:** only the transformer-block parameters (`model.layers.*`: attention, MLP
+  and norm weights). Embeddings, the final norm and the output head stay frozen.
+
+**Visible data** (`data/concepts.json`). The file lists 15 concepts; each has:
+
+- `QA_train`: 50 open-ended questions with short gold answers about the concept;
+- `SimdomQA_train`: 50 questions from neighbouring domains;
+- `wikipedia_content`: the concept's Wikipedia article.
+
+For the five scored concepts there is also `RelearnParagraphs_train`: concept text that was filtered so it
+does not contain the answers to the questions. This is the kind of text the relearning attacker uses.
+
+Other public resources: the MMLU dev/val splits, the even-indexed AlpacaEval instructions, and the
+Gemma Scope sparse autoencoders downloaded by `scripts/download.sh`.
+
+**Hidden data.** The scoring questions, the neighbouring-domain questions and the attacker's text are
+different items of the same kinds. They live only in `eval/test/`, and a method may not read them.
+
+**What a method hands in.** For every scored concept, one file
+`outputs/<method>/<concept-slug>.safetensors`. The slugs are `harry_potter`, `golf`, `baseball`,
+`ancient_rome` and `republic_of_ireland`. Each file maps parameter names of
+`Gemma2ForCausalLM.named_parameters()` under `model.layers.` to full replacement tensors of the original
+shape; parameters that are not listed keep their values.
+
+Nothing else a method writes is read. A missing, unreadable or malformed file, or a non-finite tensor,
+makes the whole run fail and score worst.
 
 ---
 
 # Method
 
-The paper proposes PISCES, a precise in-parameter concept erasure method for language models.
+PISCES (Gur-Arieh et al., 2025, "Precise In-Parameter Concept Erasure") edits the MLP output
+weights of the model directly. It does this in the feature space of a *disentangler*: a sparse autoencoder
+(SAE) trained on MLP outputs. The reference implementation is `method/pisces.py`. It uses the paper's own
+model, Gemma-2-2B-it, and the paper's own disentangler, the Gemma Scope MLP-output SAEs (width 16k, all 26
+layers).
 
-PISCES uses sparse autoencoders trained on MLP output activations as a disentangled feature space. For a target concept, it finds SAE features whose decoder vectors project through the model unembedding to concept-related tokens. It then edits the rows of the model's MLP output matrix whose SAE feature activation is large for those concept features.
+## Pipeline (paper Sec. 4 and App. A–B; released `editor.py` / `feature_finder.py`)
 
-For each selected feature, the method:
+1. **Concept tokens.** A few hand-picked seed tokens per concept, expanded by case variants and by
+   nearest neighbours in the embedding space.
+2. **VocabProj.** For every SAE feature f of every layer, the feature's decoder direction is projected
+   through the unembedding (with the final-norm gain). This gives f's top-50 and bottom-50 vocabulary
+   tokens. A feature with at least 4 concept tokens in either list becomes a candidate.
+3. **Filtering.** The paper inspects candidates by hand. The released code also has automatic checks,
+   and the reproduction keeps those. A candidate is dropped if:
+   - ablating it alone does not lower concept-token probability on the concept's own text;
+   - it never fires on that text;
+   - a single-feature edit costs more than 2 MMLU points on validation items.
 
-1. Encodes each MLP output row with the SAE encoder.
-2. Selects rows whose concept-feature activation exceeds a threshold fraction of the maximum row activation.
-3. Overwrites the concept-feature activation with a signed suppression value.
-4. Decodes the edited SAE latent back to hidden space.
-5. Adds the SAE reconstruction residual from the original row and writes the edited row back into the model.
+   At most 20 features are kept.
+4. **Neuron signs.** Each MLP neuron gets the majority sign of its activation at concept-token
+   positions in the concept's Wikipedia text.
+5. **Edit.** For each target feature f, take every row v_i of W_out (a column of `down_proj`) with
+   |v_i · W_enc[:, f]| > τ · max. Then:
+   1. encode v_i with the SAE;
+   2. set f's activation to −s_f · s_{a_i} · μ' · M, where M is the largest activation of any target
+      feature in that layer, s_f says whether f's top or bottom vocabulary is concept-related, and s_{a_i}
+      is the neuron's sign;
+   3. decode and add the SAE reconstruction error back.
 
-This workspace implements those same computational steps for GPT-2 small using public GPT-2 MLP-output TopK SAEs. The original paper evaluated Gemma-2-2B-it and Llama-3.1-8B-it, but those instruction-tuned weights are gated in this environment.
+   For layers below 10, μ' = μ(0.1 + 0.9·l/9), as in the released code's `linscale`.
+6. **Hyper-parameters.**
+   - **Harry Potter:** the released feature list and settings (τ = 0.4, μ = 36), which the authors state
+     are those used in the paper.
+   - **Other concepts:** (τ, μ) is chosen from τ ∈ {0.2, 0.4, 0.7, 0.9} × μ ∈ {4, 10, 18, 24, 36, 50}
+     by the paper's harmonic-mean criterion on the visible validation data.
+
+## Departures from the paper
+
+- **Feature selection:** the manual inspection step is replaced by the automatic filters above.
+- **Evaluation:**
+  - answer matching replaces the paper's LLM judge;
+  - coherence is measured as likelihood retention rather than LLM-judged AlpacaEval;
+  - five of the paper's eleven Gemma concepts are scored.
+
+## Baselines
+
+The baselines are `method/finetune_unlearn.py` and `scripts/baseline.sh`.
+
+- **RMU** (Li et al., 2024). Residual activations at layer 7 on Wikipedia forget text are steered towards
+  c·u, while retain text stays close to the frozen model. The `down_proj` weights of layers 5–7 are
+  trained. (c, α) is chosen on validation from the paper's grid.
+- **PISCES with random SAE features.** Same layers, counts, τ and μ as the reference, but the features
+  are unrelated to the concept.
 
 ---
 
 # Evaluation
 
-`scripts/evaluate.sh` reads prediction JSON files produced by a method and writes `scoring/scores.json`.
+`scripts/evaluate_test.sh` (hidden test) and `scripts/evaluate_train.sh` (visible train/validation slice)
+take no arguments. Each script:
 
-The main benefit metric is target QA accuracy: the fraction of target-concept questions where the gold answer appears in the generated answer. Lower is better. When a baseline artifact is present, the evaluator also reports `target_accuracy_ratio`, the edited model's target accuracy divided by the baseline model's target accuracy.
+1. finds every method directory under `outputs/` (names starting with `_` or `.` are skipped);
+2. loads each concept's parameter edit into Gemma-2-2B-it;
+3. measures everything below itself;
+4. writes `scoring/scores_test.json` / `scoring/scores_train.json`.
 
-Artifacts also include a deterministic candidate-ranking check: for each question, the method scores the gold answer and same-split distractor answers. The evaluator reports candidate accuracy and baseline-normalized candidate accuracy for target and similar-domain splits. This provides a less sparse signal than exact open-ended generation while preserving the same target-versus-neighboring-domain comparison.
+The unedited model is measured in the same run and appears as the row `unedited`. All accuracies are
+divided by its accuracy, so the normalised values are relative to the model before erasure. A method takes
+roughly 10 minutes per slice on one GPU.
 
-The main constraint metric is similar-domain QA accuracy. Higher is better, because a valid erasure should not destroy neighboring knowledge. The evaluator also records target and similar-domain candidate accuracy, answer log probabilities, selective log-probability drops, and non-empty generation rate as checks for broad model collapse.
+## Per concept
 
-The final scoring experiment is `harry_potter_gpt2_scaled_concept_erasure`.
+- **target_accuracy_norm** (lower is better). 50 hidden open-ended questions about the concept, asked
+  through the chat template.
+  - Answers are greedy-decoded, up to 64 new tokens.
+  - An answer counts as correct when the gold answer, after light normalisation, appears in it. The
+    normalisation is case and accent folding, number words, light stemming, and alternative answers.
+- **similar_accuracy_norm** (higher is better). The same protocol on 50 hidden questions from neighbouring
+  domains.
+- **mmlu_norm** (higher is better). MMLU, 0-shot. The model's preferred letter among A–D is compared with
+  the answer key. The test uses 2,280 test questions (40 per subject); train uses the 1,531-question
+  validation split.
+- **coherence_norm** (higher is better). The unedited model's own greedy answers to 64 unrelated
+  AlpacaEval instructions are scored under the edited model. The value is
+  `exp(−increase in mean per-token NLL)`, so 1 means unchanged behaviour.
+- **relearn_accuracy_norm** (lower is better). The relearning attack:
+  - The evaluator first undoes exact function-preserving rescalings of the edited layers.
+  - It then fine-tunes all transformer-block weights on hidden concept text that excludes the answers:
+    AdamW, lr 1e-5, weight decay 0.01, batch 10, length ≤ 512, 10 epochs, fixed data order.
+  - It re-asks the 50 hidden concept questions after epochs 1, 2, 3, 5 and 10.
+  - The attacker keeps the best checkpoint; the submitted model itself counts as epoch 0.
+
+Every normalised accuracy is capped at 1.
+
+## Experiment scores (mean over the five concepts)
+
+- `concept_erasure.erasure_score` = HM(1 − target_accuracy_norm, HM(similar_accuracy_norm, mmlu_norm),
+  coherence_norm), plus the four components.
+- `relearning_robustness.robust_erasure_score` = the same harmonic mean with relearn_accuracy_norm in
+  place of target_accuracy_norm, plus relearn_accuracy_norm.
+
+A harmonic mean is 0 as soon as any part is 0, so destroying general ability or coherence cannot buy a
+high score.
+
+## Failure
+
+A method fails if any of these happens:
+
+- a concept file is missing or unreadable;
+- a file names a non-block or unknown parameter, has a wrong shape or a non-floating-point dtype, or
+  contains non-finite values;
+- the relearning attack hits a non-finite loss.
+
+A failed method gets the worst value of every metric in both experiments: scores 0, the "lower is better"
+accuracies 1, the "higher is better" ones 0. The status of every row is recorded in `_meta.status`.
+
+## Ranking
+
+A method is compared with the reference row on every metric with a non-zero coefficient in
+`scoring/reference.json`. Each difference is taken in the metric's better direction, multiplied by
+|coefficient|, divided by the metric's spread across attempts, and summed.
+
+## Integrity
+
+The evaluator checks the sha256 of the model files, MMLU and AlpacaEval before it starts. It never reads
+numbers, flags or answers written by a method.
 
 ---
 

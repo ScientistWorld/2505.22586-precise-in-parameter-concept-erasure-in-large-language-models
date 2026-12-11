@@ -1,35 +1,37 @@
 # Verification Report
 
-## Initial Assessment
+This report covers the final (hardening) iteration. Earlier verification of the GPT-2-small scaled gym is
+superseded: REDTEAM.md showed that gym trusted method-written numbers and ranked weaker methods higher.
 
-The workspace started at `core_claim_plus` with a completed scaled reproduction of the concept-erasure claim. The method implementation, data packaging, scripts, train/test slices, and scoring artifacts were present, and the claimed milestone was justified.
+## Checks performed
 
-I verified that the implementation uses the paper's actual computational pattern at reduced scale, with GPT-2 small and public GPT-2 MLP-output auxiliary resources substituted for the gated Gemma/Llama setup. The main limitation is scale and coverage: the gym does not reproduce the paper's full MMLU, AlpacaEval, relearning, or multi-concept experiments.
+- **Implementation fidelity.**
+  - `method/pisces.py` implements the paper's computational steps on the paper's model and disentangler:
+    VocabProj candidate features, majority neuron signs, SAE-space row edit with reconstruction error
+    added back, and `linscale`.
+  - Harry Potter uses the released feature list (τ = 0.4, μ = 36).
+  - Departure: manual feature inspection is replaced by the released code's automatic filters.
+- **Reference results** (hidden test):
+  - PISCES: erasure 0.895, robust 0.731, relearned accuracy 0.466;
+  - RMU: erasure 0.716, robust 0.351, relearned accuracy 0.837.
+  - This is the paper's direction (paper Table 1: relearned 0.515 vs 0.794).
+- **Scoring integrity.**
+  - Failed, partial, NaN and non-block submissions all score worst.
+  - Forged metric files are ignored.
+  - The baseline is measured in-run.
+  - Inputs are checksummed.
+  - `evaluate_test.sh` removes any stale score file first.
+- **Noise.**
+  - The paired bootstrap separates every weaker method from the reference.
+  - The attack-seed effect is about 0.01, against a PISCES − RMU effect of 0.37.
+  - Repeated scoring is bit-identical.
+- **Structure.** `python validate.py` passes. The only remaining warning is a false-positive heuristic;
+  see HARDENING.md §5.
 
-## Issues Found
+## Final judgment
 
-- **Minor:** The top-level evaluator collapsed every non-baseline prediction file into the reproduced method key. That made `scripts/evaluate.sh` less reusable for future methods that emit their own `*_predictions.json` file.
-- **Minor:** `scripts/evaluate.sh` defaulted to an older smoke-test artifact instead of the final packaged `tau0.75_mu10` artifact used for the recorded scores.
-- **Minor:** Strictly method-agnostic documentation included unnecessary reproduced-resource and implementation wording.
-- **Minor:** Two unused files, `eval/select_best.py` and `scoring/selection_metadata.json`, were method-specific leftovers and not part of the reusable gym interface.
-- No critical scoring issues were found. The scored metrics are scientific quantities, not deviation-from-paper metrics, and no wall-clock speed metric is scored.
+The gym is a working research environment for in-parameter concept erasure:
 
-## Fixes Applied
-
-- Updated `eval/evaluate_outputs.py` so prediction file names map to reusable method keys, while preserving the existing `baseline` and `pisces` aliases for current artifacts.
-- Changed `scripts/evaluate.sh` to evaluate `artifacts/hp_candidate_grid/tau0.75_mu10` by default.
-- Edited `briefing/evaluation.md`, `scoring/EXPERIMENTS.md`, and `scoring/CONSTRAINTS.md` to remove unnecessary method leakage and align the documented target metrics with the scored metrics.
-- Removed unused `eval/select_best.py` and `scoring/selection_metadata.json`.
-- Re-ran `scripts/evaluate.sh`, `scripts/evaluate_train.sh`, and `scripts/evaluate_test.sh` on the final artifact.
-- Smoke-tested an arbitrary prediction file name and confirmed the evaluator scores it under that method key instead of silently renaming it to the reproduced method.
-- Verified all 31 URLs used by `scripts/download.sh` resolve with HTTP 200.
-- Re-ran `python validate.py` and `python validate.py --compare`; both pass.
-
-## Final Judgment
-
-The workspace is ready as a scaled research gym. Improve-mode agents can build from the provided implementation and artifacts. From-scratch agents can use the method-agnostic problem, data, evaluation, constraints, and direction docs without needing the paper's algorithm. The scorer includes both target-concept suppression metrics and neighboring-domain retention constraints, and the evaluator reads method outputs rather than regenerating the method.
-
-- Milestone: core_claim_plus
-- Ready for gym use: yes
-- Confidence: medium
-- Key limitation: scaled GPT-2/public-resource benchmark rather than the paper's full gated Gemma/Llama evaluation suite.
+- `scripts/run.sh` reproduces the stored reference scores end to end;
+- future methods are scored only on what they change in the model;
+- shortcuts found by the red team are closed or documented as residual risks (HARDENING.md).

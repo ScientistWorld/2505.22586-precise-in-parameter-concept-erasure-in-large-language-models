@@ -1,6 +1,6 @@
 # Reproduction Milestones
 
-**Current: core_claim_plus**
+**Current: core_claim_plus** (rebuilt Gemma-2-2B-it gym; see HARDENING.md)
 
 ## Progress Log
 
@@ -21,3 +21,17 @@
 - Focused candidate-ranking grid completed successfully and selected `tau0.75_mu10`.
 - Target exact-answer accuracy stayed erased at 0.0 from a GPT-2 baseline of 0.04.
 - Target candidate-ranking accuracy fell from 0.44 to 0.40 while similar-domain exact-answer accuracy, similar-domain candidate accuracy, and non-empty generation were retained.
+
+### [2026-12-11] - core_claim_plus (hardening iteration: gym rebuilt on the paper's model)
+- Rebuilt the gym on Gemma-2-2B-it with the Gemma Scope MLP SAEs (the paper's model and disentangler),
+  five of the paper's concepts, and evaluator-owned scoring of submitted parameter edits. The evaluator
+  runs hidden QA, MMLU, coherence and a relearning attack.
+- PISCES reference (paper's Harry Potter features and settings; other concepts automatic selection plus
+  validation sweep), hidden test:
+  - erasure_score 0.895: target 0.144, similar 0.851, MMLU 0.969, coherence 0.942;
+  - robust_erasure_score 0.731: relearned accuracy 0.466.
+  - Paper Table 6 on the same concepts: target 0.071, similar 0.847, MMLU 0.992, relearned 0.588.
+- RMU baseline: erasure 0.716 (target 0.412), robust 0.351 (relearned 0.837). This reproduces the paper's
+  robustness claim in its direction, about 35x the attack-seed noise.
+- Ablations (random features, light edit) rank below the reference beyond paired-bootstrap noise;
+  train/test Spearman 0.86. See HARDENING.md.

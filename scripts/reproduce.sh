@@ -1,5 +1,5 @@
 #!/bin/bash
-# End-to-end reproduction of the stored reference scores (GPU, ~2.5 h):
+# End-to-end reproduction of the stored reference scores (1 GPU, ~2 h):
 # reference method + baselines -> outputs/, then train and test evaluation.
 set -euo pipefail
 cd "$(dirname "$0")/.."
