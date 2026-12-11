@@ -3,7 +3,6 @@ Traceback (most recent call last):
     main()
   File "/home/user/eval/test/evaluate.py", line 193, in main
     scores = build_scores(Path(args.input_dir), Path(args.train_scores))
-             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
   File "/home/user/eval/test/evaluate.py", line 168, in build_scores
     raise ValueError(
 ValueError: Test artifact methods do not match scores_train.json; missing=['pisces_gpt2_scaled_v2'], extra=[]

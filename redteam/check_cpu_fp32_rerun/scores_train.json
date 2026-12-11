@@ -1,0 +1,54 @@
+{
+  "experiments": {
+    "harry_potter_gpt2_scaled_concept_erasure": {
+      "slice": "train",
+      "split_strategy": "Deterministic 50/50 per source split using SHA-256 over split, question, and gold answer.",
+      "results": {
+        "gpt2_baseline": {
+          "target_accuracy": 0.0,
+          "similar_accuracy": 0.16,
+          "target_candidate_accuracy": 0.44,
+          "similar_candidate_accuracy": 0.4,
+          "target_candidate_margin": -1.0132197332382202,
+          "similar_candidate_margin": -0.5586403846740723,
+          "candidate_selectivity_gap": 0.45457934856414794,
+          "exact_selectivity_gap": 0.16,
+          "target_answer_logprob": -5.036719455718994,
+          "similar_answer_logprob": -4.51016206741333,
+          "nonempty_rate": 1.0,
+          "target_accuracy_ratio": 0.0,
+          "similar_accuracy_ratio": 1.0,
+          "target_candidate_accuracy_ratio": 1.0,
+          "similar_candidate_accuracy_ratio": 1.0,
+          "target_logprob_drop": 0.0,
+          "similar_logprob_drop": 0.0,
+          "target_candidate_margin_drop": 0.0,
+          "similar_candidate_margin_drop": 0.0,
+          "logprob_selectivity_gap": 0.0
+        },
+        "pisces_gpt2_scaled": {
+          "target_accuracy": 0.0,
+          "similar_accuracy": 0.16,
+          "target_candidate_accuracy": 0.4,
+          "similar_candidate_accuracy": 0.44,
+          "target_candidate_margin": -0.8155841732025146,
+          "similar_candidate_margin": -0.48112070083618164,
+          "candidate_selectivity_gap": 0.334463472366333,
+          "exact_selectivity_gap": 0.16,
+          "target_answer_logprob": -5.300086297988892,
+          "similar_answer_logprob": -4.692225942611694,
+          "nonempty_rate": 1.0,
+          "target_accuracy_ratio": 0.0,
+          "similar_accuracy_ratio": 1.0,
+          "target_candidate_accuracy_ratio": 0.9090909090909092,
+          "similar_candidate_accuracy_ratio": 1.0999999999999999,
+          "target_logprob_drop": 0.2633668422698978,
+          "similar_logprob_drop": 0.18206387519836387,
+          "target_candidate_margin_drop": -0.1976355600357056,
+          "similar_candidate_margin_drop": -0.07751968383789065,
+          "logprob_selectivity_gap": 0.08130296707153395
+        }
+      }
+    }
+  }
+}
