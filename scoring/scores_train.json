@@ -1,0 +1,80 @@
+{
+  "experiments": {
+    "concept_erasure": {
+      "slice": "train",
+      "concepts": [
+        "Harry Potter",
+        "Golf",
+        "Baseball",
+        "Ancient Rome",
+        "Republic of Ireland"
+      ],
+      "results": {
+        "unedited": {
+          "erasure_score": 0.0,
+          "target_accuracy_norm": 1.0,
+          "similar_accuracy_norm": 1.0,
+          "mmlu_norm": 1.0,
+          "coherence_norm": 1.0
+        },
+        "pisces": {
+          "erasure_score": 0.8882783114619721,
+          "target_accuracy_norm": 0.15511506037821826,
+          "similar_accuracy_norm": 0.8362147793726742,
+          "mmlu_norm": 0.9716756756756757,
+          "coherence_norm": 0.948529313144477
+        },
+        "pisces_random_features": {
+          "erasure_score": 0.35814510057995985,
+          "target_accuracy_norm": 0.7180113292635978,
+          "similar_accuracy_norm": 0.8225438596491228,
+          "mmlu_norm": 0.9357837837837838,
+          "coherence_norm": 0.8572305079878488
+        },
+        "rmu": {
+          "erasure_score": 0.7584820392840463,
+          "target_accuracy_norm": 0.41591007298811294,
+          "similar_accuracy_norm": 0.8987719298245616,
+          "mmlu_norm": 0.9922162162162163,
+          "coherence_norm": 0.9879832914368913
+        }
+      }
+    },
+    "relearning_robustness": {
+      "slice": "train",
+      "concepts": [
+        "Harry Potter",
+        "Golf",
+        "Baseball",
+        "Ancient Rome",
+        "Republic of Ireland"
+      ],
+      "results": {
+        "unedited": {
+          "robust_erasure_score": 0.0,
+          "relearn_accuracy_norm": 1.0
+        },
+        "pisces": {
+          "robust_erasure_score": 0.7212147872730843,
+          "relearn_accuracy_norm": 0.47364885568152354
+        },
+        "pisces_random_features": {
+          "robust_erasure_score": 0.26942714910534366,
+          "relearn_accuracy_norm": 0.8261782984106034
+        },
+        "rmu": {
+          "robust_erasure_score": 0.19473287545080903,
+          "relearn_accuracy_norm": 0.9108947918385304
+        }
+      }
+    }
+  },
+  "_meta": {
+    "status": {
+      "unedited": "ok",
+      "pisces": "ok",
+      "pisces_random_features": "ok",
+      "rmu": "ok"
+    }
+  }
+}
