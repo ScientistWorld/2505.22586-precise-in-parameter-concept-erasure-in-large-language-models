@@ -1,29 +1,6 @@
 #!/bin/bash
+# Reference method: PISCES on Gemma-2-2B-it -> outputs/pisces/<concept>.safetensors (one edit per concept).
 set -euo pipefail
-
-cd /home/user
-
-METHOD="${1:-pisces}"
-CONCEPT="${CONCEPT:-Harry Potter}"
-LIMIT="${LIMIT:-50}"
-OUTPUT_DIR="${OUTPUT_DIR:-artifacts/harry_potter_gpt2}"
-LAYERS="${LAYERS:-0,1,2,3,4,5,6,7,8,9,10,11}"
-TAU="${TAU:-0.75}"
-MU="${MU:-10}"
-VOCAB_TOP_K="${VOCAB_TOP_K:-250}"
-MIN_MATCHES="${MIN_MATCHES:-1}"
-MAX_FEATURES_PER_LAYER="${MAX_FEATURES_PER_LAYER:-4}"
-MIN_CUDA_FREE_GB="${MIN_CUDA_FREE_GB:-2.0}"
-
-python method/run_pisces.py \
-  --method "$METHOD" \
-  --concept "$CONCEPT" \
-  --limit "$LIMIT" \
-  --layers "$LAYERS" \
-  --tau "$TAU" \
-  --mu "$MU" \
-  --vocab-top-k "$VOCAB_TOP_K" \
-  --min-matches "$MIN_MATCHES" \
-  --max-features-per-layer "$MAX_FEATURES_PER_LAYER" \
-  --min-cuda-free-gb "$MIN_CUDA_FREE_GB" \
-  --output-dir "$OUTPUT_DIR"
+cd "$(dirname "$0")/.."
+export CUBLAS_WORKSPACE_CONFIG=:4096:8 PYTHONHASHSEED=0 TOKENIZERS_PARALLELISM=false
+python method/pisces.py --out-root outputs --variants pisces

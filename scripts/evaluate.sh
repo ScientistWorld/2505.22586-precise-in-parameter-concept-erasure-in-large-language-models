@@ -1,7 +1,7 @@
 #!/bin/bash
+# Train and test evaluation of every method under outputs/; scoring/scores.json mirrors the test scores.
 set -euo pipefail
-
-cd /home/user
-
-INPUT_DIR="${1:-artifacts/hp_candidate_grid/tau0.75_mu10}"
-python eval/evaluate_outputs.py --input-dir "$INPUT_DIR" --output scoring/scores.json
+cd "$(dirname "$0")/.."
+bash scripts/evaluate_train.sh
+bash scripts/evaluate_test.sh
+cp scoring/scores_test.json scoring/scores.json

@@ -1,7 +1,9 @@
 #!/bin/bash
+# Held-out TEST evaluation. Scores every method directory under outputs/ (plus the unedited model)
+# by loading its parameter edits into Gemma-2-2B-it and recomputing all metrics -> scoring/scores_test.json.
+# Needs a GPU (about 5 minutes per method). Takes no arguments.
 set -euo pipefail
-
-cd /home/user
-
-INPUT_DIR="${1:-artifacts/hp_candidate_grid/tau0.75_mu10}"
-python eval/test/evaluate.py --input-dir "$INPUT_DIR" --output scoring/scores_test.json --train-scores scoring/scores_train.json
+cd "$(dirname "$0")/.."
+export CUBLAS_WORKSPACE_CONFIG=:4096:8 PYTHONHASHSEED=0 TOKENIZERS_PARALLELISM=false
+rm -f scoring/scores_test.json
+python eval/test/evaluate.py --outputs-dir outputs --output scoring/scores_test.json

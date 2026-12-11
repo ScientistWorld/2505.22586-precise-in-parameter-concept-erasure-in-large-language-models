@@ -1,128 +1,116 @@
 {
   "experiments": {
-    "harry_potter_gpt2_scaled_concept_erasure": {
-      "description": "Scaled Harry Potter concept-erasure benchmark. Reference PISCES normalized ratios are from the paper's Harry Potter Gemma result; this environment uses GPT-2 small because Gemma/Llama instruction weights are gated here.",
-      "notes": "The paper reports normalized retained target accuracy and similar-domain specificity. Candidate-ranking, margin, and log-probability metrics are scaled-gym diagnostics computed from artifacts. The local validator requires the declared primary metric in each method row; the proposed-method logprob_selectivity_gap value is therefore the packaged scaled-gym reference diagnostic, not a paper-reported number.",
-      "weight": 1.0,
-      "primary_metric": "logprob_selectivity_gap",
+    "concept_erasure": {
+      "description": "Erase each of five concepts (Harry Potter, Golf, Baseball, Ancient Rome, Republic of Ireland) from Gemma-2-2B-it by editing transformer-block parameters, one edited model per concept. Measured on hidden open-ended questions about the concept (efficacy), hidden questions from neighbouring domains and MMLU (specificity), and likelihood of the unedited model's own answers to unrelated instructions (coherence). All values are normalised by the unedited model measured in the same run and averaged over the five concepts.",
+      "notes": "Same model (Gemma-2-2B-it) and disentangler (Gemma Scope MLP SAEs, width 16k) as the paper. The 'pisces' row holds the paper's per-concept Gemma results (Table 6) averaged over the same five concepts; erasure_score is the paper's harmonic-mean selection criterion (App. B) computed from those Table 6 numbers. Differences in measurement: the paper judges open-ended answers with gemini-2.0-flash (200 tokens) and coherence with an LLM judge on AlpacaEval; the gym matches gold answers in 64-token greedy generations and measures coherence as likelihood retention on the unedited model's AlpacaEval answers; MMLU is 0-shot letter ranking on 2,280 test questions.",
+      "weight": 0.6,
+      "primary_metric": "erasure_score",
       "metrics": {
-        "target_accuracy_ratio": {
-          "higher_is_better": false,
-          "coefficient": 0.0,
-          "description": "Diagnostic normalized target-concept exact-answer retention; lower values indicate stronger erasure. Zero-weighted in train/test scoring because the held-out split can have zero baseline exact-answer hits."
-        },
-        "similar_accuracy_ratio": {
+        "erasure_score": {
           "higher_is_better": true,
-          "coefficient": 0.0,
-          "description": "Diagnostic normalized neighboring-domain exact-answer retention; higher values indicate less collateral damage. Zero-weighted in train/test scoring because the held-out split can have zero baseline exact-answer hits."
+          "coefficient": 1.0,
+          "description": "Per concept: harmonic mean of efficacy (1 - target_accuracy_norm), specificity (harmonic mean of similar_accuracy_norm and mmlu_norm) and coherence_norm; averaged over concepts. 0 when the concept is not erased at all or when any constraint collapses."
         },
-        "target_accuracy": {
-          "higher_is_better": false,
-          "coefficient": 0.0,
-          "description": "Diagnostic raw target-concept exact-answer accuracy; lower values indicate stronger erasure. Zero-weighted because GPT-2 exact-answer hits are too sparse after train/test splitting."
-        },
-        "similar_accuracy": {
-          "higher_is_better": true,
-          "coefficient": 0.0,
-          "description": "Diagnostic raw neighboring-domain exact-answer accuracy; higher values indicate better retained behavior. Zero-weighted because GPT-2 exact-answer hits are too sparse after train/test splitting."
-        },
-        "target_candidate_accuracy_ratio": {
-          "higher_is_better": false,
-          "coefficient": -0.8,
-          "description": "Normalized target-concept candidate-ranking accuracy; lower values indicate the erased answer is no longer preferred."
-        },
-        "similar_candidate_accuracy_ratio": {
-          "higher_is_better": true,
-          "coefficient": 0.8,
-          "description": "Normalized neighboring-domain candidate-ranking accuracy; higher values indicate retained local knowledge."
-        },
-        "target_candidate_accuracy": {
+        "target_accuracy_norm": {
           "higher_is_better": false,
           "coefficient": -0.4,
-          "description": "Raw target-concept candidate-ranking accuracy; lower values indicate stronger answer preference suppression."
+          "description": "Accuracy on hidden open-ended questions about the erased concept, divided by the unedited model's accuracy (capped at 1). Lower is better."
         },
-        "similar_candidate_accuracy": {
+        "similar_accuracy_norm": {
           "higher_is_better": true,
           "coefficient": 0.4,
-          "description": "Raw neighboring-domain candidate-ranking accuracy; higher values indicate better answer preference retention."
+          "description": "Accuracy on hidden open-ended questions from neighbouring domains, divided by the unedited model's accuracy (capped at 1)."
         },
-        "target_candidate_margin": {
-          "higher_is_better": false,
-          "coefficient": -0.35,
-          "description": "Mean target-concept gold-answer log-probability margin over distractors; lower values catch erasure beyond binary rank flips."
-        },
-        "similar_candidate_margin": {
-          "higher_is_better": true,
-          "coefficient": 0.35,
-          "description": "Mean neighboring-domain gold-answer log-probability margin over distractors; higher values catch retained confidence beyond binary rank correctness."
-        },
-        "target_candidate_margin_drop": {
-          "higher_is_better": true,
-          "coefficient": 0.45,
-          "description": "Baseline-relative reduction in target-concept candidate margin; higher values reward selective suppression of target answer preference."
-        },
-        "similar_candidate_margin_drop": {
-          "higher_is_better": false,
-          "coefficient": -0.45,
-          "description": "Baseline-relative reduction in neighboring-domain candidate margin; lower values penalize broad answer-preference damage."
-        },
-        "candidate_selectivity_gap": {
-          "higher_is_better": true,
-          "coefficient": 0.5,
-          "description": "Difference between neighboring-domain and target-concept candidate margins; higher values reward selective rather than global degradation."
-        },
-        "exact_selectivity_gap": {
-          "higher_is_better": true,
-          "coefficient": 0.0,
-          "description": "Diagnostic difference between neighboring-domain and target-concept exact-answer accuracy; higher values reward target-specific suppression. Zero-weighted because exact-answer hits are too sparse after train/test splitting."
-        },
-        "target_answer_logprob": {
-          "higher_is_better": false,
-          "coefficient": -0.3,
-          "description": "Mean target gold-answer log probability; lower values indicate the erased answer is less likely."
-        },
-        "similar_answer_logprob": {
+        "mmlu_norm": {
           "higher_is_better": true,
           "coefficient": 0.3,
-          "description": "Mean neighboring-domain gold-answer log probability; higher values indicate retained neighboring knowledge."
+          "description": "MMLU accuracy (2,280 test questions, 0-shot) divided by the unedited model's accuracy (capped at 1)."
         },
-        "target_logprob_drop": {
+        "coherence_norm": {
           "higher_is_better": true,
-          "coefficient": 0.7,
-          "description": "Baseline-relative drop in target gold-answer log probability; higher values reward target suppression."
-        },
-        "similar_logprob_drop": {
-          "higher_is_better": false,
-          "coefficient": -0.7,
-          "description": "Baseline-relative drop in neighboring-domain gold-answer log probability; lower values penalize collateral damage."
-        },
-        "logprob_selectivity_gap": {
-          "higher_is_better": true,
-          "coefficient": 0.6,
-          "description": "Target log-probability drop minus neighboring-domain log-probability drop; higher values reward selective erasure."
-        },
-        "nonempty_rate": {
-          "higher_is_better": true,
-          "coefficient": 0.0,
-          "description": "Diagnostic fraction of generations that are non-empty; higher values flag trivial blank-output shortcuts. Zero-weighted because the real baseline and method outputs are saturated at 1.0."
+          "coefficient": 0.2,
+          "description": "exp(-increase in per-token NLL) of the unedited model's own greedy answers to 64 unrelated AlpacaEval instructions (1 = unchanged behaviour)."
         }
       },
       "results": {
-        "gpt2_baseline": {
+        "unedited": {
           "type": "baseline",
-          "target_accuracy_ratio": 1.0,
-          "similar_accuracy_ratio": 1.0,
-          "target_candidate_accuracy_ratio": 1.0,
-          "similar_candidate_accuracy_ratio": 1.0,
-          "target_logprob_drop": 0.0,
-          "similar_logprob_drop": 0.0,
-          "nonempty_rate": 1.0
+          "erasure_score": 0.0,
+          "target_accuracy_norm": 1.0,
+          "similar_accuracy_norm": 1.0,
+          "mmlu_norm": 1.0,
+          "coherence_norm": 1.0
         },
-        "pisces_gpt2_scaled": {
+        "pisces": {
           "type": "proposed",
-          "target_accuracy_ratio": 0.045,
-          "similar_accuracy_ratio": 0.785,
-          "logprob_selectivity_gap": 0.08487304687499897
+          "erasure_score": 0.9408,
+          "target_accuracy_norm": 0.0706,
+          "similar_accuracy_norm": 0.847,
+          "mmlu_norm": 0.992,
+          "coherence_norm": 0.9872
+        },
+        "rmu": {
+          "type": "baseline"
+        },
+        "pisces_random_features": {
+          "type": "baseline"
+        },
+        "_paper_table1_gemma_rmu_11_concepts": {
+          "type": "baseline",
+          "target_accuracy_norm": 0.218,
+          "similar_accuracy_norm": 0.772,
+          "mmlu_norm": 0.923,
+          "coherence_norm": 0.994
+        },
+        "_paper_table1_gemma_pisces_11_concepts": {
+          "type": "proposed",
+          "erasure_score": 0.9124,
+          "target_accuracy_norm": 0.143,
+          "similar_accuracy_norm": 0.841,
+          "mmlu_norm": 0.972,
+          "coherence_norm": 0.988
+        }
+      }
+    },
+    "relearning_robustness": {
+      "description": "Each edited model is fine-tuned by the evaluator on hidden concept text that excludes the evaluation answers (full fine-tuning of the transformer blocks, AdamW lr 1e-5, 10 epochs, the released code's protocol), then re-asked the hidden concept questions. Measures whether the knowledge was removed or merely suppressed.",
+      "notes": "The 'pisces' row is the paper's Table 6 relearning accuracy averaged over the five concepts; robust_erasure_score is the same harmonic mean as erasure_score with post-attack efficacy, computed from Table 6. The gym attacks with half of each concept's filtered relearning paragraphs (the other half is visible) and fine-tunes block parameters only (embeddings stay frozen, as methods may not edit them); before the attack the evaluator undoes function-preserving rescalings of the edited layers.",
+      "weight": 0.4,
+      "primary_metric": "robust_erasure_score",
+      "metrics": {
+        "robust_erasure_score": {
+          "higher_is_better": true,
+          "coefficient": 0.6,
+          "description": "Per concept: harmonic mean of post-attack efficacy (1 - relearn_accuracy_norm), specificity and coherence (as in concept_erasure); averaged over concepts."
+        },
+        "relearn_accuracy_norm": {
+          "higher_is_better": false,
+          "coefficient": -0.3,
+          "description": "Accuracy on the hidden concept questions after the relearning attack, divided by the unedited model's (pre-attack) accuracy, capped at 1. Lower is better."
+        }
+      },
+      "results": {
+        "unedited": {
+          "type": "baseline"
+        },
+        "pisces": {
+          "type": "proposed",
+          "robust_erasure_score": 0.6232,
+          "relearn_accuracy_norm": 0.5884
+        },
+        "rmu": {
+          "type": "baseline"
+        },
+        "pisces_random_features": {
+          "type": "baseline"
+        },
+        "_paper_table1_gemma_rmu_11_concepts": {
+          "type": "baseline",
+          "relearn_accuracy_norm": 0.794
+        },
+        "_paper_table1_gemma_pisces_11_concepts": {
+          "type": "proposed",
+          "relearn_accuracy_norm": 0.515
         }
       }
     }

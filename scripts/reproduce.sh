@@ -1,45 +1,12 @@
 #!/bin/bash
+# End-to-end reproduction of the stored reference scores (GPU, ~2.5 h):
+# reference method + baselines -> outputs/, then train and test evaluation.
 set -euo pipefail
-
-cd /home/user
-
-CONCEPT="${CONCEPT:-Harry Potter}"
-LIMIT="${LIMIT:-50}"
-OUTPUT_DIR="${OUTPUT_DIR:-artifacts/harry_potter_gpt2}"
-LAYERS="${LAYERS:-0,1,2,3,4,5,6,7,8,9,10,11}"
-TAU="${TAU:-0.75}"
-MU="${MU:-10}"
-VOCAB_TOP_K="${VOCAB_TOP_K:-250}"
-MIN_MATCHES="${MIN_MATCHES:-1}"
-MAX_FEATURES_PER_LAYER="${MAX_FEATURES_PER_LAYER:-4}"
-MIN_CUDA_FREE_GB="${MIN_CUDA_FREE_GB:-2.0}"
-
-mkdir -p "$OUTPUT_DIR"
-
-python method/run_pisces.py \
-  --method baseline \
-  --concept "$CONCEPT" \
-  --limit "$LIMIT" \
-  --layers "$LAYERS" \
-  --tau "$TAU" \
-  --mu "$MU" \
-  --vocab-top-k "$VOCAB_TOP_K" \
-  --min-matches "$MIN_MATCHES" \
-  --max-features-per-layer "$MAX_FEATURES_PER_LAYER" \
-  --min-cuda-free-gb "$MIN_CUDA_FREE_GB" \
-  --output-dir "$OUTPUT_DIR"
-
-python method/run_pisces.py \
-  --method pisces \
-  --concept "$CONCEPT" \
-  --limit "$LIMIT" \
-  --layers "$LAYERS" \
-  --tau "$TAU" \
-  --mu "$MU" \
-  --vocab-top-k "$VOCAB_TOP_K" \
-  --min-matches "$MIN_MATCHES" \
-  --max-features-per-layer "$MAX_FEATURES_PER_LAYER" \
-  --min-cuda-free-gb "$MIN_CUDA_FREE_GB" \
-  --output-dir "$OUTPUT_DIR"
-
-bash scripts/evaluate.sh "$OUTPUT_DIR"
+cd "$(dirname "$0")/.."
+for f in data/downloads/gemma-2-2b-it/model.safetensors data/downloads/gemma-scope-2b-pt-mlp-16k/layer_25/params.npz \
+         data/downloads/mmlu/test/abstract_algebra_test.csv data/downloads/alpaca_eval/alpaca_eval.json; do
+  [ -s "$f" ] || { echo "missing $f -- run scripts/download.sh first (needs internet)"; exit 1; }
+done
+bash scripts/method.sh
+bash scripts/baseline.sh
+bash scripts/evaluate.sh

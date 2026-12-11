@@ -1,7 +1,9 @@
 #!/bin/bash
+# Visible TRAIN/validation evaluation: same protocol as the test, on QA_train / SimdomQA_train,
+# the MMLU validation split, other AlpacaEval instructions and the visible relearning text.
+# Scores every method directory under outputs/ (plus the unedited model) -> scoring/scores_train.json.
 set -euo pipefail
-
-cd /home/user
-
-INPUT_DIR="${1:-artifacts/hp_candidate_grid/tau0.75_mu10}"
-python eval/train/evaluate.py --input-dir "$INPUT_DIR" --output scoring/scores_train.json
+cd "$(dirname "$0")/.."
+export CUBLAS_WORKSPACE_CONFIG=:4096:8 PYTHONHASHSEED=0 TOKENIZERS_PARALLELISM=false
+rm -f scoring/scores_train.json
+python eval/train/evaluate.py --outputs-dir outputs --output scoring/scores_train.json
