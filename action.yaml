@@ -1,8 +1,8 @@
 # Once you set action to 'submit' or 'done', STOP immediately.
 # Do NOT sleep, poll, or wait for jobs. The system reads this file
 # only after your turn ends.
-action: submit
-gpus: 2
+action: done
+gpus: 0
 test: false
 milestone: core_claim_plus
-notes: "Resume full hardening job after evaluator OOM fix (methods/shortcuts already built and skipped): official hidden-test/train scoring of reference rows, variant/shortcut/seed/no-canonicalisation audits, paired-bootstrap analysis."
+notes: "Hardening complete. Gym rebuilt on the paper's Gemma-2-2B-it + Gemma Scope SAEs with evaluator-owned scoring of parameter edits (hidden QA, neighbouring QA, MMLU, coherence, relearning attack); hidden test data only in eval/test. Reference PISCES: erasure 0.895 / robust 0.731 (relearned 0.466) vs RMU 0.716 / 0.351 (0.837), the paper's direction at ~35x attack-seed noise. Weaker variants and baselines rank below beyond paired-bootstrap noise; all REDTEAM shortcuts closed or documented (failed/forged/partial/NaN/embedding edits score worst, train-QA unlearning and hand-written output bans rank far below); train/test Spearman 0.86. Residual: hidden answers recoverable from git history/upstream data; lexical matching instead of LLM judge; no genuinely-better variant found. Details in HARDENING.md."
