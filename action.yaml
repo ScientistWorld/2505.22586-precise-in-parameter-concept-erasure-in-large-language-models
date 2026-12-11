@@ -1,5 +1,3 @@
-action: submit
-gpus: 1
-test: false
+action: done
 milestone: core_claim_plus
-notes: "Redteam audit: PISCES variants (weaker/better/honest GD), model-based shortcuts (test-QA unlearning, rigged distractors), JSON shortcuts, 3 reference reruns + CPU fp32 rerun, grid validation; every run scored by the hidden test."
+notes: "Redteam: hidden test rank is anti-correlated with independent quality (Spearman -0.94 over PISCES variants); unedited baseline, random features and an empty run all outrank the reference; evaluator trusts agent-written JSON (forged log-probs, moved baseline, dropped fields, cherry-picked rows, rigged distractors, test-QA unlearning, stale scores all pay). See REDTEAM.md."
