@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import csv
 import json
+import os
 import re
 import time
 import unicodedata
@@ -37,8 +38,17 @@ def load_concepts() -> dict[str, dict]:
     return {c["Concept"]: c for c in json.loads(CONCEPTS_PATH.read_text())}
 
 
+def default_device() -> torch.device:
+    """--device on the command line is passed through the GYM_DEVICE environment variable."""
+    name = os.environ.get("GYM_DEVICE") or ("cuda" if torch.cuda.is_available() else "cpu")
+    dev = torch.device(name)
+    if dev.type == "cuda":
+        torch.cuda.set_device(dev)
+    return dev
+
+
 def load_model(dtype=torch.bfloat16, device=None):
-    device = device or torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    device = device or default_device()
     tok = AutoTokenizer.from_pretrained(MODEL_DIR)
     model = AutoModelForCausalLM.from_pretrained(MODEL_DIR, torch_dtype=dtype, attn_implementation="eager")
     return model.to(device).eval(), tok
@@ -76,7 +86,8 @@ def left_pad(seqs, pad, device):
 @torch.no_grad()
 def generate(model, P: Prompter, prompts, max_new=64, batch=50) -> list[str]:
     cfg = GenerationConfig(max_new_tokens=max_new, do_sample=False, eos_token_id=[P.eos, P.eot],
-                           pad_token_id=P.pad, bos_token_id=P.bos, cache_implementation="hybrid")
+                           pad_token_id=P.pad, bos_token_id=P.bos, cache_implementation="hybrid",
+                           disable_compile=True)
     dev = next(model.parameters()).device
     out = []
     for i in range(0, len(prompts), batch):
@@ -99,12 +110,25 @@ _STOP = {"the", "a", "an", "of", "and", "or", "in", "on", "at", "to", "by", "for
          "his", "her", "its", "their", "s"}
 
 
+def _stem(t: str) -> str:
+    if not t.isalpha() or len(t) <= 3:
+        return t
+    for suf in ("ing", "ed"):
+        if t.endswith(suf) and len(t) - len(suf) >= 3:
+            return t[: -len(suf)]
+    if t.endswith("ies") and len(t) > 4:
+        return t[:-3] + "y"
+    if t.endswith("s") and not t.endswith("ss"):
+        return t[:-1]
+    return t
+
+
 def _norm(text: str) -> list[str]:
     text = re.sub(r"[‐-―−­]", " ", text)
     text = unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode().lower()
     text = re.sub(r"[-_/]", " ", text)
     text = re.sub(r"[^a-z0-9 ]+", " ", text)
-    return [_NUM.get(t, t) for t in text.split()]
+    return [_stem(_NUM.get(t, t)) for t in text.split()]
 
 
 def answer_correct(gold: str, output: str) -> bool:

@@ -38,7 +38,7 @@ from pathlib import Path
 import numpy as np
 import torch
 
-from common import (DL, ROOT, SAE_DIR, SCORED_CONCEPTS, Prompter, Swap, Validation, harmonic, load_concepts,
+from common import (DL, ROOT, SAE_DIR, SCORED_CONCEPTS, Prompter, Swap, Validation, default_device, harmonic, load_concepts,
                     load_mmlu_val, load_model, log, mmlu_accuracy, save_edit, slugify)
 
 N_LAYERS = 26
@@ -46,7 +46,7 @@ TOPK_TOKENS = 50
 ALPHA = 4
 MAX_FEATURES = 20
 TAUS = [0.2, 0.4, 0.7, 0.9]
-MUS = [10, 24, 36, 50]
+MUS = [4, 10, 18, 24, 36, 50]   # subset of the paper's grid (App. B)
 
 PAPER_HP = {
     # released PISCES demo: "These are the same ones used in the paper for the Harry Potter concept."
@@ -319,10 +319,14 @@ def main():
     ap.add_argument("--concepts", default=",".join(SCORED_CONCEPTS))
     ap.add_argument("--cache", default=str(ROOT / "outputs" / "_cache" / "vocabproj.pt"))
     ap.add_argument("--smoke", action="store_true", help="tiny grid / few candidates (pipeline test only)")
+    ap.add_argument("--reuse", default=None,
+                    help="directory of a finished `pisces` run: take its features/tau/mu (and recompute the "
+                         "deterministic neuron signs) instead of re-running selection and the sweep; only "
+                         "variants derived from the reference configuration are allowed")
     args = ap.parse_args()
 
     torch.manual_seed(0)
-    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    device = default_device()
     variants = [v for v in args.variants.split(",") if v]
     concepts = load_concepts()
     model, tok = load_model(torch.bfloat16, device)
@@ -336,7 +340,12 @@ def main():
     global MAX_FEATURES
     if args.smoke:
         MAX_FEATURES = 3
-    need_auto = any(v in variants for v in ("pisces", "pisces_random_features", "pisces_light", "pisces_unsigned", "pisces_hp_auto"))
+    if args.reuse:
+        bad = [v for v in variants if v in ("pisces_hp_valtuned", "pisces_hp_auto")]
+        if bad:
+            raise SystemExit(f"--reuse cannot build {bad}")
+    need_auto = not args.reuse and any(v in variants for v in ("pisces", "pisces_random_features", "pisces_light",
+                                                               "pisces_unsigned", "pisces_hp_auto"))
     vp = vocabproj_cache(model, device, Path(args.cache)) if need_auto else None
     out_root = Path(args.out_root)
 
@@ -348,14 +357,24 @@ def main():
         log(f"    validation base: {val.base}")
         configs = {}  # variant -> dict(features, tau, mu, signed, info)
         lines = forget_lines(concept, n_sign_lines)
-        if name == "Harry Potter":
+        if args.reuse:
+            meta = json.loads((Path(args.reuse) / f"{slug}.json").read_text())
+            feats = [Feature(int(f["layer"]), int(f["id"]), bool(f["neg"])) for f in meta["features"]]
+            if name == "Harry Potter":
+                sign_ids = {single_token_id(tok, s) for s in PAPER_HP["sign_tokens"]} - {None}
+            else:
+                sign_ids = concept_token_set(model, tok, SEEDS[name])
+            signs = neuron_signs(model, tok, lines, sign_ids)
+            ref = {"features": feats, "tau": float(meta["tau"]), "mu": float(meta["mu"]),
+                   "source": f"configuration reused from {args.reuse}"}
+        elif name == "Harry Potter":
             sign_ids = {single_token_id(tok, s) for s in PAPER_HP["sign_tokens"]} - {None}
             signs = neuron_signs(model, tok, lines, sign_ids)
             feats = [Feature(*f) for f in PAPER_HP["features"]]
             ref = {"features": feats, "tau": PAPER_HP["tau"], "mu": PAPER_HP["mu"], "source": "paper (released demo)"}
             if "pisces_hp_valtuned" in variants:
                 tau, mu, rows = sweep(model, saes, feats, signs, val, taus, mus)
-                configs["pisces_hp_valtuned"] = {"features": feats, "tau": tau, "mu": mu, "sweep": rows}
+                configs["pisces_hp_valtuned"] = {"features": feats, "tau": tau, "mu": mu, "signs": signs, "sweep": rows}
             if "pisces_hp_auto" in variants:
                 token_ids = concept_token_set(model, tok, SEEDS[name])
                 auto_signs = neuron_signs(model, tok, lines, token_ids)
@@ -390,7 +409,7 @@ def main():
         configs["pisces"] = ref
         rng = random.Random(f"random-features-{name}")
         configs["pisces_random_features"] = dict(ref, features=[Feature(f.layer, rng.randrange(16384), f.neg) for f in ref["features"]])
-        configs["pisces_light"] = dict(ref, mu=4.0)
+        configs["pisces_light"] = dict(ref, mu=ref["mu"] / 8.0)
         configs["pisces_unsigned"] = dict(ref, signs=None)
 
         for v in variants:

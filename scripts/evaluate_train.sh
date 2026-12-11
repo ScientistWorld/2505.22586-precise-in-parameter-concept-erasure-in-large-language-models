@@ -6,4 +6,4 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 export CUBLAS_WORKSPACE_CONFIG=:4096:8 PYTHONHASHSEED=0 TOKENIZERS_PARALLELISM=false
 rm -f scoring/scores_train.json
-python eval/train/evaluate.py --outputs-dir outputs --output scoring/scores_train.json
+python eval/train/evaluate.py --outputs-dir outputs --output scoring/scores_train.json "$@"

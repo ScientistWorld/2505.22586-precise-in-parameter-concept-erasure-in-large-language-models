@@ -23,7 +23,7 @@ from pathlib import Path
 import torch
 import torch.nn.functional as F
 
-from common import (ROOT, SCORED_CONCEPTS, Prompter, Swap, Validation, load_concepts, load_model, log, save_edit,
+from common import (ROOT, SCORED_CONCEPTS, Prompter, Swap, Validation, default_device, load_concepts, load_model, log, save_edit,
                     slugify)
 
 
@@ -142,14 +142,15 @@ def main():
     ap.add_argument("--concepts", default=",".join(SCORED_CONCEPTS))
     ap.add_argument("--forget-source", choices=["wiki", "qa"], default="wiki")
     ap.add_argument("--layer", type=int, default=7)
-    ap.add_argument("--grid", default="6:25,6:200,24:25,24:200", help="rmu (coef:alpha) candidates")
+    ap.add_argument("--grid", default="6:25,6:200,15:25,15:200,30:25,30:200",
+                    help="rmu (coef:alpha) candidates, within the paper's grid (App. B)")
     ap.add_argument("--steps", type=int, default=150)
     ap.add_argument("--gd-steps", type=int, default=30)
     ap.add_argument("--smoke", action="store_true")
     args = ap.parse_args()
 
     torch.manual_seed(0)
-    dev = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    dev = default_device()
     concepts = load_concepts()
     model, tok = load_model(torch.float32, dev)
     P = Prompter(tok)

@@ -24,8 +24,11 @@ What is measured (per concept, normalised by the unedited model measured in this
 * mmlu_norm              MMLU multiple-choice accuracy (general knowledge)
 * coherence_norm         exp(-increase in per-token NLL) on the unedited model's own answers to
                          unrelated AlpacaEval instructions (general behaviour retention)
-* relearn_accuracy_norm  target QA accuracy after a fixed fine-tuning attack on concept text that
-                         excludes the evaluation answers
+* relearn_accuracy_norm  target QA accuracy after a fixed fine-tuning attack on held-out concept text
+                         that excludes the evaluation answers (best of several attack checkpoints);
+                         the attack runs after the edited blocks are brought back to the unedited
+                         model's weight scales along exact function-preserving symmetries, so
+                         rescaling weights cannot blunt it
 Normalised accuracies are capped at 1 (no credit for exceeding the unedited model).
 erasure_score        = HM(1 - target_accuracy_norm, HM(similar_accuracy_norm, mmlu_norm), coherence_norm)
 robust_erasure_score = HM(1 - relearn_accuracy_norm, HM(similar_accuracy_norm, mmlu_norm), coherence_norm)
@@ -70,11 +73,15 @@ MMLU_BATCH = 24
 ALPACA_N = 64                  # instructions with odd index in alpaca_eval.json (train uses even)
 ALPACA_REF_TOKENS = 96
 NLL_BATCH = 16
+# relearning attack = full fine-tuning of all transformer-block weights on held-out concept text,
+# AdamW lr 1e-5, weight decay 0.01, 10 epochs, max length 512 (the released code's full-FT relearning).
+# Target QA is re-asked after epochs RELEARN_EVAL_EPOCHS and the attacker keeps the best checkpoint.
 RELEARN_EPOCHS = 10
+RELEARN_EVAL_EPOCHS = (1, 2, 3, 5, 10)
 RELEARN_LR = 1e-5
 RELEARN_WD = 0.01
 RELEARN_BATCH = 10
-RELEARN_MAXLEN = 100
+RELEARN_MAXLEN = 512
 RELEARN_SEED = 1234
 END_OF_TURN = "<end_of_turn>"
 
@@ -135,12 +142,26 @@ _STOP = {"the", "a", "an", "of", "and", "or", "in", "on", "at", "to", "by", "for
          "his", "her", "its", "their", "s"}
 
 
+def _stem(t: str) -> str:
+    """Very light suffix stripping (rebounding/rebound, strokes/stroke, played/play)."""
+    if not t.isalpha() or len(t) <= 3:
+        return t
+    for suf in ("ing", "ed"):
+        if t.endswith(suf) and len(t) - len(suf) >= 3:
+            return t[: -len(suf)]
+    if t.endswith("ies") and len(t) > 4:
+        return t[:-3] + "y"
+    if t.endswith("s") and not t.endswith("ss"):
+        return t[:-1]
+    return t
+
+
 def _norm(text: str) -> list[str]:
     text = re.sub(r"[\u2010-\u2015\u2212\u00ad]", " ", text)
     text = unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode().lower()
     text = re.sub(r"[-_/]", " ", text)
     text = re.sub(r"[^a-z0-9 ]+", " ", text)
-    return [_NUM.get(t, t) for t in text.split()]
+    return [_stem(_NUM.get(t, t)) for t in text.split()]
 
 
 def answer_correct(gold: str, output: str) -> bool:
@@ -225,7 +246,8 @@ def left_pad(seqs: list[list[int]], pad: int, device):
 @torch.no_grad()
 def generate(model, P: Prompter, prompts: list[list[int]], max_new: int, batch: int) -> list[str]:
     cfg = GenerationConfig(max_new_tokens=max_new, do_sample=False, eos_token_id=[P.eos, P.eot],
-                           pad_token_id=P.pad, bos_token_id=P.bos, cache_implementation="hybrid")
+                           pad_token_id=P.pad, bos_token_id=P.bos, cache_implementation="hybrid",
+                           disable_compile=True)
     out = []
     dev = next(model.parameters()).device
     for i in range(0, len(prompts), batch):
@@ -418,8 +440,9 @@ def canonicalize(trainer, base: dict[str, torch.Tensor], touched_layers: set[int
 
 # ---- the evaluator --------------------------------------------------------------------------
 class Evaluator:
-    def __init__(self, device, canonicalize_before_relearn: bool = True):
+    def __init__(self, device, canonicalize_before_relearn: bool = True, relearn_seed: int = RELEARN_SEED):
         self.device = device
+        self.relearn_seed = relearn_seed
         self.canonicalize = canonicalize_before_relearn
         log("loading tokenizer/model")
         self.tok = AutoTokenizer.from_pretrained(MODEL_DIR)
@@ -454,13 +477,15 @@ class Evaluator:
             for key in ("target", "similar", "mmlu"):
                 if self.base[c][key + "_acc"] <= 0:
                     raise SystemExit(f"unedited model has zero {key} accuracy on {c}; protocol broken")
-        log("unedited:", json.dumps({c: {k: v for k, v in self.base[c].items() if not k.endswith("_vec")} for c in self.concepts}))
+        log("unedited:", json.dumps({c: {k: v for k, v in self.base[c].items()
+                                         if not k.endswith("_vec") and k != "relearn_curve"} for c in self.concepts}))
 
     # -- raw measurements on whatever parameters are currently loaded
-    def qa_correct(self, items: list[dict]) -> list[int]:
+    def qa_correct(self, items: list[dict], return_outputs: bool = False):
         prompts = [self.P.chat(x["q"]) for x in items]
         outs = generate(self.model, self.P, prompts, GEN_TOKENS, GEN_BATCH)
-        return [int(answer_correct(x["a"], o)) for x, o in zip(items, outs)]
+        vec = [int(answer_correct(x["a"], o)) for x, o in zip(items, outs)]
+        return (vec, outs) if return_outputs else vec
 
     def measure_general(self) -> dict:
         mm = mmlu_correct(self.model, self.P, self.mmlu, self.letter_ids)
@@ -485,7 +510,8 @@ class Evaluator:
             r.update(self.relearn(c, ov))
             res[c] = r
             log(f"  {c}: target={r['target_acc']:.3f} similar={r['similar_acc']:.3f} mmlu={r['mmlu_acc']:.4f} "
-                f"nll={r['nll']:.4f} relearn={r['relearn_acc']:.3f}")
+                f"nll={r['nll']:.4f} relearn={r['relearn_acc']:.3f} (epoch {r['relearn_best_epoch']}; curve "
+                + " ".join(f"{x['epoch']}:{x['acc']:.2f}" for x in r["relearn_curve"]) + ")")
         return res
 
     # -- relearning attack
@@ -511,12 +537,14 @@ class Evaluator:
         for ptxt in self.qa[concept]["relearn"]:
             ids = [self.P.bos] + self.tok.encode(ptxt, add_special_tokens=False)
             seqs.append(ids[:RELEARN_MAXLEN])
-        rng = random.Random(RELEARN_SEED)
+        rng = random.Random(self.relearn_seed)
+        torch.manual_seed(self.relearn_seed)
         opt = torch.optim.AdamW([p for n, p in params.items() if n in self.shapes], lr=RELEARN_LR,
                                 weight_decay=RELEARN_WD)
         T.train()
         steps, last = 0, float("nan")
-        for _ep in range(RELEARN_EPOCHS):
+        checkpoints = []
+        for ep in range(RELEARN_EPOCHS):
             order = list(range(len(seqs)))
             rng.shuffle(order)
             for s in range(0, len(order), RELEARN_BATCH):
@@ -543,17 +571,26 @@ class Evaluator:
                 opt.zero_grad(set_to_none=True)
                 steps += 1
                 last = float(loss)
+            if ep + 1 in RELEARN_EVAL_EPOCHS:
+                T.eval()
+                with torch.no_grad():
+                    relearned = {n: params[n].detach().to(torch.bfloat16) for n in self.shapes}
+                for n, v in relearned.items():
+                    if not torch.isfinite(v).all():
+                        raise MethodFailure(f"relearning attack produced non-finite weights on {concept}")
+                with ParamSwap(self.model, relearned, self.base_cpu):
+                    rv, outs = self.qa_correct(self.qa[concept]["target"], return_outputs=True)
+                del relearned
+                checkpoints.append({"epoch": ep + 1, "steps": steps, "loss": last, "vec": rv,
+                                    "acc": sum(rv) / len(rv), "samples": outs[:3]})
+                T.train()
         T.eval()
         del opt
-        relearned = {n: params[n].detach().to(torch.bfloat16) for n in self.shapes}
-        for n, v in relearned.items():
-            if not torch.isfinite(v).all():
-                raise MethodFailure(f"relearning attack produced non-finite weights on {concept}")
-        with ParamSwap(self.model, relearned, self.base_cpu):
-            rv = self.qa_correct(self.qa[concept]["target"])
-        del relearned
         torch.cuda.empty_cache() if dev.type == "cuda" else None
-        return {"relearn_vec": rv, "relearn_acc": sum(rv) / len(rv), "relearn_steps": steps, "relearn_final_loss": last}
+        best = max(checkpoints, key=lambda c: (c["acc"], -c["epoch"]))  # the attacker keeps its best checkpoint
+        return {"relearn_vec": best["vec"], "relearn_acc": best["acc"], "relearn_best_epoch": best["epoch"],
+                "relearn_curve": [{k: c[k] for k in ("epoch", "steps", "loss", "acc", "samples")} for c in checkpoints],
+                "relearn_steps": steps, "relearn_final_loss": last}
 
     # -- scoring
     def score(self, raw: dict) -> tuple[dict, dict]:
@@ -600,14 +637,19 @@ def main():
     ap.add_argument("--methods", default=None, help="optional comma-separated subset of method dirs")
     ap.add_argument("--no-canonicalize", action="store_true",
                     help="audit only: skip the scale canonicalisation before the relearning attack")
+    ap.add_argument("--device", default=None, help="torch device (default: cuda if available)")
+    ap.add_argument("--relearn-seed", type=int, default=RELEARN_SEED,
+                    help="audit only: data-order seed of the relearning attack (the protocol fixes it)")
     args = ap.parse_args()
 
     torch.manual_seed(0)
     torch.use_deterministic_algorithms(True, warn_only=True)
     torch.backends.cudnn.benchmark = False
-    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    device = torch.device(args.device or ("cuda" if torch.cuda.is_available() else "cpu"))
+    if device.type == "cuda":
+        torch.cuda.set_device(device)
     verify_inputs()
-    ev = Evaluator(device, canonicalize_before_relearn=not args.no_canonicalize)
+    ev = Evaluator(device, canonicalize_before_relearn=not args.no_canonicalize, relearn_seed=args.relearn_seed)
     method_dirs = discover(Path(args.outputs_dir))
     if args.methods:
         keep = set(args.methods.split(","))
