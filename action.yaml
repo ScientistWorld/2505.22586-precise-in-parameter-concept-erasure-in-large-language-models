@@ -2,7 +2,7 @@
 # Do NOT sleep, poll, or wait for jobs. The system reads this file
 # only after your turn ends.
 action: submit
-gpus: 1
-test: true
+gpus: 2
+test: false
 milestone: core_claim_plus
-notes: "Smoke test of rebuilt Gemma-2-2B gym: peek, PISCES smoke (5 concepts), RMU/GD smoke, shortcut builder, hidden-test and train evaluators, analysis. Outputs in tmp/smoke/."
+notes: "Resume full hardening job after evaluator OOM fix (methods/shortcuts already built and skipped): official hidden-test/train scoring of reference rows, variant/shortcut/seed/no-canonicalisation audits, paired-bootstrap analysis."
